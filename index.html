@@ -3215,8 +3215,8 @@ main.wrap {
 // Panel Admin tanpa Supabase Authentication. Jangan gunakan service_role key.
 // Ambil Project URL dan anon/publishable key dari Supabase > Settings > API.
 // JANGAN gunakan service_role key di aplikasi frontend.
-const SUPABASE_URL="https://giancihvygehmoqltrvd.supabase.co";
-const SUPABASE_ANON_KEY="sb_publishable_DZbMA1-vmR2ls_k-KB7Utg_Kso1j8rQ";
+const SUPABASE_URL="https://kdzohnnitdajvmuoxsbr.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_28-lTLozR-vfgGTzG6PULw_1dqa0dxn";
 const BANNER_KEY="bariklana_banners_v2";
 let db=null,stores=[],products=[],orders=[],cart=[],categories=[],selectedCategory="",selectedStoreId="",homeMode="all",foodFlow=false,activeAdminTab="dashboard",adminProductStoreFilter="all";
 let banners=[];
@@ -3243,9 +3243,9 @@ function getSupabaseConfig(){
 function configured(){return !!getSupabaseConfig()}
 function setSupabaseClient(){
  const c=getSupabaseConfig();
- if(!c){db=null;return false}
+ if(!c){db=null;window.db=null;return false}
  if(!window.supabase || typeof window.supabase.createClient!=="function"){
-  db=null;
+  db=null;window.db=null;
   throw new Error("Library Supabase gagal dimuat. Periksa koneksi internet atau pemblokir CDN, lalu muat ulang halaman.");
  }
  db=window.supabase.createClient(c.url,c.key,{
@@ -3255,6 +3255,7 @@ function setSupabaseClient(){
    detectSessionInUrl:true
   }
  });
+ window.db = db;
  return true;
 }
 function showConnectionNotice(message,ok=false){
@@ -8565,8 +8566,8 @@ async function renderDriverDashboard(){
       <span id="driverSwitchStateLabel" style="font-size:12px;font-weight:800;color:${isOnline?'#15803d':'#64748b'}">${isOnline?'Aktif (Siap Terima Order)':'Nonaktif (Offline)'}</span>
      </div>
      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <button type="button" id="btnDriverSetOnline" class="dp-btn" style="background:${isOnline?'#079408':'#f1f5f9'};color:${isOnline?'#fff':'#334155'};border:1px solid ${isOnline?'#079408':'#cbd5e1'};font-weight:800;padding:11px 12px" onclick="toggleDriverOnlineStatus(true)">Online (Siap Order)</button>
-      <button type="button" id="btnDriverSetOffline" class="dp-btn alt" style="background:${!isOnline?'#1e293b':'#f1f5f9'};color:${!isOnline?'#fff':'#334155'};border:1px solid ${!isOnline?'#1e293b':'#cbd5e1'};font-weight:800;padding:11px 12px" onclick="toggleDriverOnlineStatus(false)">Offline</button>
+      <button type="button" id="btnDriverSetOnline" class="dp-btn" style="background:${isOnline?'#079408':'#f1f5f9'};color:${isOnline?'#fff':'#334155'};border:1px solid ${isOnline?'#079408':'#cbd5e1'};font-weight:800;padding:11px 12px" onclick="window.toggleDriverOnlineStatus&&window.toggleDriverOnlineStatus(true)">Online (Siap Order)</button>
+      <button type="button" id="btnDriverSetOffline" class="dp-btn alt" style="background:${!isOnline?'#1e293b':'#f1f5f9'};color:${!isOnline?'#fff':'#334155'};border:1px solid ${!isOnline?'#1e293b':'#cbd5e1'};font-weight:800;padding:11px 12px" onclick="window.toggleDriverOnlineStatus&&window.toggleDriverOnlineStatus(false)">Offline</button>
      </div>
     </div>
    </div>
@@ -8590,18 +8591,23 @@ async function renderDriverDashboard(){
     <button class="dp-btn alt" onclick="driverLogout()">Keluar Akun</button>
    </div>`);
   setTimeout(()=>{
-   initDriverGoogleMap();
+   try{ initDriverGoogleMap(); }catch(e){ console.warn('initDriverGoogleMap', e); }
    if(Number.isFinite(Number(s.latitude))&&Number.isFinite(Number(s.longitude))&&typeof setDriverMapPosition==='function'){
-    setDriverMapPosition(Number(s.latitude),Number(s.longitude),'Lokasi tersimpan Driver');
+    try{ setDriverMapPosition(Number(s.latitude),Number(s.longitude),'Lokasi tersimpan Driver'); }catch(_){ }
    }
-   // Lanjutkan tracking GPS jika sesi masih Online agar Admin tetap melihat heartbeat
-   if(Boolean(s.is_online)&&typeof window.toggleDriverOnlineStatus==='function'){
-    // Jangan panggil toggle penuh (akan set ulang status); cukup resume watch+heartbeat
-    if(typeof window.resumeDriverOnlineTracking==='function'){
-     window.resumeDriverOnlineTracking();
-    }else{
-     window.toggleDriverOnlineStatus(true);
-    }
+   // Pastikan tombol Online/Offline terikat handler (fallback bila onclick inline gagal)
+   const btnOn=document.getElementById('btnDriverSetOnline');
+   const btnOff=document.getElementById('btnDriverSetOffline');
+   if(btnOn){
+    btnOn.onclick=function(ev){ ev.preventDefault(); if(window.toggleDriverOnlineStatus) window.toggleDriverOnlineStatus(true); };
+   }
+   if(btnOff){
+    btnOff.onclick=function(ev){ ev.preventDefault(); if(window.toggleDriverOnlineStatus) window.toggleDriverOnlineStatus(false); };
+   }
+   // Lanjutkan tracking GPS jika sesi masih Online
+   if(Boolean(s.is_online)){
+    if(typeof window.resumeDriverOnlineTracking==='function') window.resumeDriverOnlineTracking();
+    else if(typeof window.toggleDriverOnlineStatus==='function') window.toggleDriverOnlineStatus(true);
    }
   },300);
  }catch(e){driverSessionClear();driverPortalClose();alert('Sesi Driver tidak valid. Silakan masuk kembali. '+(e.message||String(e)));openDriverModal();}
@@ -9376,14 +9382,19 @@ function updateFoodPosterSlideState() {
   async function syncDriverPresenceToCloud(isOnline, lat, lon) {
     const s = typeof driverSessionRead === "function" ? driverSessionRead() : window.gonceDriverSession;
     if (!s?.code || !s?.pin) return false;
-    if (!window.db) throw new Error("Koneksi Supabase belum tersedia.");
+    let client = window.db || (typeof db !== "undefined" ? db : null);
+    if (!client && typeof setSupabaseClient === "function") {
+      try { setSupabaseClient(); } catch (_) {}
+      client = window.db || (typeof db !== "undefined" ? db : null);
+    }
+    if (!client) throw new Error("Koneksi Supabase belum tersedia. Muat ulang halaman.");
     const nextOnline = Boolean(isOnline);
     const hasLat = lat !== null && lat !== undefined && Number.isFinite(Number(lat));
     const hasLon = lon !== null && lon !== undefined && Number.isFinite(Number(lon));
     // Saat Online, prioritaskan koordinat baru; jangan paksa null jika tidak dikirim (kecuali baru Online tanpa GPS)
     let nextLat = hasLat ? Number(lat) : (Number.isFinite(Number(s.latitude)) ? Number(s.latitude) : null);
     let nextLon = hasLon ? Number(lon) : (Number.isFinite(Number(s.longitude)) ? Number(s.longitude) : null);
-    const result = await db.rpc("driver_sync_online_location", {
+    const result = await client.rpc("driver_sync_online_location", {
       p_driver_code: s.code,
       p_driver_pin: s.pin,
       p_is_online: nextOnline,
@@ -9413,17 +9424,18 @@ function updateFoodPosterSlideState() {
         longitude: s.longitude ?? null,
         updated_at: s.location_updated_at
       });
-      await db.from("app_settings").upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" });
+      await client.from("app_settings").upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" });
     } catch (_) {}
 
     return true;
   }
 
   async function fetchAllDriverPresences() {
-    if (!window.db) return [];
+    const client = window.db || (typeof db !== "undefined" ? db : null);
+    if (!client) return [];
     const list = [];
     try {
-      const res = await db
+      const res = await client
         .from("app_settings")
         .select("key,value,updated_at")
         .like("key", "driver_presence_%");
@@ -9853,7 +9865,7 @@ function updateFoodPosterSlideState() {
             "Dashboard Driver",
             "Selamat datang di layanan Mitra Driver GONCE",
             `<div class="dp-card"><div class="dp-profile"><div class="dp-avatar">🛵</div><div style="min-width:0;flex:1"><div class="dp-name">${d.full_name || s.code}</div><div class="dp-muted">Mitra Driver GONCE</div><span class="dp-status">● DRIVER AKTIF</span></div></div><div class="dp-stats"><div class="dp-stat"><span class="dp-muted">ID Driver</span><b>${d.driver_code || s.code}</b></div><div class="dp-stat"><span class="dp-muted">Armada</span><b>${d.vehicle_type || "-"}</b></div><div class="dp-stat" style="grid-column:1/-1"><span class="dp-muted">Wilayah Operasional</span><b>${d.area || "-"}</b></div></div></div>
-             <div class="dp-card"><h3 class="dp-section-title">Peta Lokasi Mitra Driver</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px"><button type="button" class="dp-btn" onclick="toggleDriverOnlineStatus(true)">Online (Siap Order)</button><button type="button" class="dp-btn alt" onclick="toggleDriverOnlineStatus(false)">Offline</button></div><div id="gonceDriverMap" class="map-picker" style="height:260px"></div><p id="gonceDriverMapStatus" class="dp-muted">Mode cadangan aktif. Lokasi GPS dibagikan otomatis ke Admin saja.</p><button type="button" class="dp-btn" onclick="locateDriverOnMap()">📍 Tampilkan Lokasi Saya</button></div>`
+             <div class="dp-card"><h3 class="dp-section-title">Peta Lokasi Mitra Driver</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px"><button type="button" class="dp-btn" onclick="window.toggleDriverOnlineStatus&&window.toggleDriverOnlineStatus(true)">Online (Siap Order)</button><button type="button" class="dp-btn alt" onclick="window.toggleDriverOnlineStatus&&window.toggleDriverOnlineStatus(false)">Offline</button></div><div id="gonceDriverMap" class="map-picker" style="height:260px"></div><p id="gonceDriverMapStatus" class="dp-muted">Mode cadangan aktif. Lokasi GPS dibagikan otomatis ke Admin saja.</p><button type="button" class="dp-btn" onclick="locateDriverOnMap()">📍 Tampilkan Lokasi Saya</button></div>`
           );
           if (typeof window.initDriverGoogleMap === "function") setTimeout(window.initDriverGoogleMap, 250);
         } else {

@@ -3215,8 +3215,8 @@ main.wrap {
 // Panel Admin tanpa Supabase Authentication. Jangan gunakan service_role key.
 // Ambil Project URL dan anon/publishable key dari Supabase > Settings > API.
 // JANGAN gunakan service_role key di aplikasi frontend.
-const SUPABASE_URL="https://giancihvygehmoqltrvd.supabase.co";
-const SUPABASE_ANON_KEY="sb_publishable_DZbMA1-vmR2ls_k-KB7Utg_Kso1j8rQ";
+const SUPABASE_URL="https://kdzohnnitdajvmuoxsbr.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_28-lTLozR-vfgGTzG6PULw_1dqa0dxn";
 const BANNER_KEY="bariklana_banners_v2";
 let db=null,stores=[],products=[],orders=[],cart=[],categories=[],selectedCategory="",selectedStoreId="",homeMode="all",foodFlow=false,activeAdminTab="dashboard",adminProductStoreFilter="all";
 let banners=[];
@@ -4407,6 +4407,40 @@ async function renderAdminPage(){
   <div class="gonce-admin-actions">
    <button type="button" onclick="saveAdminFoodBanner()">Simpan Banner Mitra Food</button>
    <button type="button" class="secondary" onclick="resetAdminFoodBanner()">Reset Bawaan</button>
+  </div>
+ </section>
+
+ <section class="section" id="adminDriverBannerSection" data-admin-group="katalog">
+  <div class="adminhead">
+   <div><h2>Banner Dashboard Driver</h2><span class="muted">Slider maksimal 3 gambar • Rasio 2:1 • Dikelola Admin</span></div>
+   <span class="gonce-badge gonce-badge-ok" id="adminDriverBannerCountBadge">0 / 3 Slide</span>
+  </div>
+  <p class="muted">Banner tampil di Dashboard Driver (bukan di header hijau). Setiap gambar dipotong ke rasio 2:1, tanpa teks overlay. Kosongkan semua slide bila tidak ingin menampilkan banner.</p>
+  <div class="gonce-admin-field">
+   <label>Pilih Gambar Banner (1–3 gambar)</label>
+   <input id="driverBannerFile" type="file" accept="image/*" multiple onchange="previewAdminDriverBannerFile()">
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px">
+   <div style="background:#f8fbf9;border:1px solid #d5e9dd;border-radius:12px;padding:8px">
+    <div style="font-size:11px;font-weight:800;color:#067A07;margin-bottom:4px">Slide 1</div>
+    <input id="driverBannerSlot0" type="file" accept="image/*" style="width:100%;font-size:11px" onchange="previewDriverBannerSlot(0)">
+    <button type="button" class="secondary" style="width:100%;margin-top:6px;padding:5px 6px;font-size:11px" onclick="clearDriverBannerSlot(0)">Hapus 1</button>
+   </div>
+   <div style="background:#f8fbf9;border:1px solid #d5e9dd;border-radius:12px;padding:8px">
+    <div style="font-size:11px;font-weight:800;color:#067A07;margin-bottom:4px">Slide 2</div>
+    <input id="driverBannerSlot1" type="file" accept="image/*" style="width:100%;font-size:11px" onchange="previewDriverBannerSlot(1)">
+    <button type="button" class="secondary" style="width:100%;margin-top:6px;padding:5px 6px;font-size:11px" onclick="clearDriverBannerSlot(1)">Hapus 2</button>
+   </div>
+   <div style="background:#f8fbf9;border:1px solid #d5e9dd;border-radius:12px;padding:8px">
+    <div style="font-size:11px;font-weight:800;color:#067A07;margin-bottom:4px">Slide 3</div>
+    <input id="driverBannerSlot2" type="file" accept="image/*" style="width:100%;font-size:11px" onchange="previewDriverBannerSlot(2)">
+    <button type="button" class="secondary" style="width:100%;margin-top:6px;padding:5px 6px;font-size:11px" onclick="clearDriverBannerSlot(2)">Hapus 3</button>
+   </div>
+  </div>
+  <div id="adminDriverBannerPreviewBox" style="margin-top:12px"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+   <button type="button" onclick="saveAdminDriverBanner()">Simpan Banner Driver</button>
+   <button type="button" class="secondary" onclick="resetAdminDriverBanner()">Hapus Semua Banner</button>
   </div>
  </section>
 
@@ -8099,12 +8133,33 @@ async function showDriverTransactions(driverId){
 
 <style id="gonce-driver-portal-style">
 #gonceDriverPortal,#gonceUserPortal{position:fixed;inset:0;z-index:10001;background:#f3f7f4;overflow-y:auto;color:#17251b;font-family:inherit;padding-bottom:34px}
-#gonceDriverPortal .dp-head,#gonceUserPortal .up-head{background:linear-gradient(125deg,#056b18 0%,#079d22 58%,#13b83b 100%);color:#fff;padding:18px 16px 30px;position:relative;overflow:hidden}
-#gonceDriverPortal .dp-head:after,#gonceUserPortal .up-head:after{content:"";position:absolute;width:260px;height:260px;border:1px solid #ffffff26;border-radius:50%;right:-100px;top:-130px;box-shadow:0 0 0 28px #ffffff0d,0 0 0 58px #ffffff08}
-#gonceDriverPortal .dp-wrap,#gonceUserPortal .up-wrap{max-width:760px;margin:auto;padding:16px;position:relative}
-#gonceDriverPortal .dp-back,#gonceUserPortal .up-back{border:1px solid #ffffff66;border-radius:13px;padding:10px 14px;background:#ffffff;color:#087b19;font-weight:800;cursor:pointer}
-#gonceDriverPortal .dp-title,#gonceUserPortal .up-title{font-size:clamp(27px,6vw,38px);font-weight:900;letter-spacing:-.7px;margin:22px 0 5px}
-#gonceDriverPortal .dp-sub,#gonceUserPortal .up-sub{font-size:15px;opacity:.9}
+#gonceUserPortal .up-head{background:linear-gradient(125deg,#056b18 0%,#079d22 58%,#13b83b 100%);color:#fff;padding:18px 16px 30px;position:relative;overflow:hidden}
+#gonceUserPortal .up-head:after{content:"";position:absolute;width:260px;height:260px;border:1px solid #ffffff26;border-radius:50%;right:-100px;top:-130px;box-shadow:0 0 0 28px #ffffff0d,0 0 0 58px #ffffff08}
+/* Dashboard Driver — tampilan profesional & minimal */
+#gonceDriverPortal{background:#f4f6f5;min-height:100vh}
+#gonceDriverPortal .dp-head{background:#fff;color:#0f172a;padding:12px 16px 14px;border-bottom:1px solid #e5ebe7;position:sticky;top:0;z-index:20;box-shadow:0 1px 0 #00000006}
+#gonceDriverPortal .dp-head:after{display:none}
+#gonceDriverPortal .dp-wrap{max-width:720px;margin:auto;padding:14px 14px 28px;position:relative}
+#gonceUserPortal .up-wrap{max-width:760px;margin:auto;padding:16px;position:relative}
+#gonceDriverPortal .dp-back{border:1px solid #d7e5db;border-radius:11px;padding:8px 12px;background:#f7faf8;color:#0b6b18;font-weight:800;cursor:pointer;font-size:13px}
+#gonceUserPortal .up-back{border:1px solid #ffffff66;border-radius:13px;padding:10px 14px;background:#ffffff;color:#087b19;font-weight:800;cursor:pointer}
+#gonceDriverPortal .dp-title{font-size:18px;font-weight:800;letter-spacing:-.2px;margin:10px 0 2px;color:#0f172a}
+#gonceUserPortal .up-title{font-size:clamp(27px,6vw,38px);font-weight:900;letter-spacing:-.7px;margin:22px 0 5px}
+#gonceDriverPortal .dp-sub{font-size:12.5px;color:#64748b;opacity:1}
+#gonceUserPortal .up-sub{font-size:15px;opacity:.9}
+#gonceDriverPortal .dp-banner-slot{margin:0 0 12px;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;background:#eef2f0;aspect-ratio:2/1;position:relative}
+#gonceDriverPortal .dp-banner-slot img{width:100%;height:100%;object-fit:cover;display:block}
+#gonceDriverPortal .dp-banner-slot .dp-banner-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:5px}
+#gonceDriverPortal .dp-banner-slot .dp-banner-dot{width:6px;height:6px;border-radius:50%;background:#ffffff99;border:0;padding:0}
+#gonceDriverPortal .dp-banner-slot .dp-banner-dot.on{background:#fff;box-shadow:0 1px 3px #0003}
+#gonceDriverPortal .dp-card{border-radius:16px!important;box-shadow:0 2px 10px #0f172a08!important;border:1px solid #e8eee9!important}
+#gonceDriverPortal .dp-status-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.2px}
+#gonceDriverPortal .dp-toggle-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#gonceDriverPortal .dp-toggle-row button{border-radius:12px;padding:12px 10px;font-weight:800;font-size:13px;cursor:pointer;border:1px solid #dbe4df}
+#gonceDriverPortal .dp-meta{font-size:12px;color:#64748b;line-height:1.45}
+#gonceDriverPortal .dp-balance{background:linear-gradient(120deg,#0a7a1c,#12a52e);color:#fff;border-radius:14px;padding:14px 16px}
+#gonceDriverPortal .dp-balance .lbl{font-size:11px;opacity:.9;font-weight:700}
+#gonceDriverPortal .dp-balance .val{font-size:24px;font-weight:900;margin-top:2px;letter-spacing:-.3px}
 #gonceDriverPortal .dp-card,#gonceUserPortal .up-card{background:#fff;border:1px solid #e0e9e2;border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 8px 24px #173d1b0b}
 #gonceDriverPortal .dp-profile,#gonceUserPortal .up-profile{display:flex;gap:14px;align-items:center}
 #gonceDriverPortal .dp-avatar,#gonceUserPortal .up-avatar{width:66px;height:66px;flex:0 0 66px;border-radius:21px;display:grid;place-items:center;font-size:30px;background:linear-gradient(145deg,#e3f7e9,#c9efd5);border:1px solid #d4efdc;box-shadow:inset 0 1px #fff}
@@ -8539,72 +8594,69 @@ async function renderDriverDashboard(){
   if(hist.error)throw hist.error;
   const rows=Array.isArray(hist.data)?hist.data:[];
   const isOnline=Boolean(s.is_online);
-  driverPortalBase('Dashboard Driver','Kelola status kerja, saldo, dan lokasi GPS Anda',`
-   <div class="dp-card" style="padding:18px;border-radius:22px">
-    <div class="dp-profile" style="align-items:center">
-     <div class="dp-avatar" aria-label="Logo Driver" style="width:58px;height:58px;border-radius:18px;font-size:28px">🛵</div>
+  driverPortalBase('Dashboard Driver','Status kerja • GPS • Saldo',`
+   <div id="driverAdminBannerSlot" class="dp-banner-slot" style="display:none"></div>
+
+   <div class="dp-card" style="padding:16px">
+    <div style="display:flex;align-items:center;gap:12px">
+     <div class="dp-avatar" style="width:48px;height:48px;border-radius:14px;font-size:22px;flex:0 0 48px">🛵</div>
      <div style="min-width:0;flex:1">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-       <div class="dp-name" style="margin:0;font-size:19px">${esc(data.full_name||'-')}</div>
-       <span id="driverTopStatusBadge" class="dp-status" style="margin:0;background:${isOnline?'#dcfce7':'#f1f5f9'};color:${isOnline?'#15803d':'#475569'};border:1px solid ${isOnline?'#86efac':'#cbd5e1'}">${isOnline?'● ONLINE':'○ OFFLINE'}</span>
+       <div class="dp-name" style="margin:0;font-size:16px;font-weight:800">${esc(data.full_name||'-')}</div>
+       <span id="driverTopStatusBadge" class="dp-status-pill" style="background:${isOnline?'#dcfce7':'#f1f5f9'};color:${isOnline?'#15803d':'#64748b'};border:1px solid ${isOnline?'#86efac':'#e2e8f0'}">${isOnline?'● ONLINE':'○ OFFLINE'}</span>
       </div>
-      <div class="dp-muted" style="margin-top:2px">${esc(data.driver_code||'-')} • ${esc(data.vehicle_type||'-')} • ${esc(data.area||'-')}</div>
+      <div class="dp-meta" style="margin-top:2px">${esc(data.driver_code||'-')} · ${esc(data.vehicle_type||'-')} · ${esc(data.area||'-')}</div>
      </div>
     </div>
 
-    <div style="margin-top:14px;padding:14px 16px;border-radius:16px;background:linear-gradient(125deg,#056b18 0%,#0ba329 100%);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div class="dp-balance" style="margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:10px">
      <div>
-      <div style="font-size:12px;opacity:.9;font-weight:700">Saldo Driver</div>
-      <div style="font-size:26px;font-weight:900;line-height:1.15;margin-top:2px">${money(data.balance||0)}</div>
+      <div class="lbl">Saldo Driver</div>
+      <div class="val">${money(data.balance||0)}</div>
      </div>
-     <div style="font-size:11.5px;opacity:.9;max-width:170px;text-align:right">Dikelola resmi oleh Admin GONCE</div>
+     <div style="font-size:11px;opacity:.88;text-align:right;max-width:120px;line-height:1.35">Dikelola Admin GONCE</div>
     </div>
 
-    <div style="margin-top:14px;padding-top:14px;border-top:1px solid #e6eee8">
+    <div style="margin-top:14px">
      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-      <span style="font-size:13px;font-weight:800;color:#1e293b">Status Penerimaan Order</span>
-      <span id="driverSwitchStateLabel" style="font-size:12px;font-weight:800;color:${isOnline?'#15803d':'#64748b'}">${isOnline?'Aktif (Siap Terima Order)':'Nonaktif (Offline)'}</span>
+      <span style="font-size:13px;font-weight:800;color:#0f172a">Status Order</span>
+      <span id="driverSwitchStateLabel" style="font-size:12px;font-weight:700;color:${isOnline?'#15803d':'#64748b'}">${isOnline?'Siap terima order':'Nonaktif'}</span>
      </div>
-     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <button type="button" id="btnDriverSetOnline" class="dp-btn" style="background:${isOnline?'#079408':'#f1f5f9'};color:${isOnline?'#fff':'#334155'};border:1px solid ${isOnline?'#079408':'#cbd5e1'};font-weight:800;padding:11px 12px" onclick="window.toggleDriverOnlineStatus&&window.toggleDriverOnlineStatus(true)">Online (Siap Order)</button>
-      <button type="button" id="btnDriverSetOffline" class="dp-btn alt" style="background:${!isOnline?'#1e293b':'#f1f5f9'};color:${!isOnline?'#fff':'#334155'};border:1px solid ${!isOnline?'#1e293b':'#cbd5e1'};font-weight:800;padding:11px 12px" onclick="window.toggleDriverOnlineStatus&&window.toggleDriverOnlineStatus(false)">Offline</button>
+     <div class="dp-toggle-row">
+      <button type="button" id="btnDriverSetOnline" style="background:${isOnline?'#0a9a1c':'#f8fafc'};color:${isOnline?'#fff':'#334155'};border-color:${isOnline?'#0a9a1c':'#e2e8f0'}" onclick="window.toggleDriverOnlineStatus&&window.toggleDriverOnlineStatus(true)">Online</button>
+      <button type="button" id="btnDriverSetOffline" style="background:${!isOnline?'#0f172a':'#f8fafc'};color:${!isOnline?'#fff':'#334155'};border-color:${!isOnline?'#0f172a':'#e2e8f0'}" onclick="window.toggleDriverOnlineStatus&&window.toggleDriverOnlineStatus(false)">Offline</button>
      </div>
     </div>
    </div>
 
-   <div class="dp-card" style="padding:18px;border-radius:22px">
+   <div class="dp-card" style="padding:14px 16px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
-     <h3 class="dp-section-title" style="margin:0">Peta Lokasi GPS Driver</h3>
-     <button type="button" class="secondary" style="padding:7px 12px;border-radius:10px;font-size:12px;font-weight:800" onclick="locateDriverOnMap()">Perbarui GPS</button>
+     <h3 class="dp-section-title" style="margin:0;font-size:14px">Lokasi GPS</h3>
+     <button type="button" class="secondary" style="padding:6px 10px;border-radius:9px;font-size:11px;font-weight:800" onclick="locateDriverOnMap()">Perbarui GPS</button>
     </div>
-    <div id="gonceDriverMap" class="map-picker" style="height:240px;border-radius:16px"></div>
-    <p id="gonceDriverMapStatus" class="dp-muted" style="margin:8px 0 0;font-size:12px">Lokasi GPS dibagikan otomatis ke Admin saja. Status saat ini: <b>${isOnline?'ONLINE (Siap Terima Order)':'OFFLINE'}</b>.</p>
+    <div id="gonceDriverMap" class="map-picker" style="height:220px;border-radius:12px;border:1px solid #e5ebe7"></div>
+    <p id="gonceDriverMapStatus" class="dp-meta" style="margin:8px 0 0">GPS hanya dibagikan ke Admin. Status: <b>${isOnline?'ONLINE':'OFFLINE'}</b>.</p>
    </div>
 
-   <div class="dp-card" style="padding:18px;border-radius:22px">
-    <h3 class="dp-section-title" style="margin-bottom:8px">Riwayat Saldo</h3>
-    ${rows.length?rows.map(x=>`<div class="dp-history"><div style="display:flex;justify-content:space-between;gap:8px"><b style="color:${x.action==='add'?'#078b17':'#b42318'}">${x.action==='add'?'+':'−'} ${money(x.amount)}</b><small class="dp-muted">${new Date(x.created_at).toLocaleDateString('id-ID')}</small></div><div class="dp-muted">Saldo akhir: ${money(x.balance_after)} · ${esc(x.note||'-')}</div></div>`).join(''):'<p class="dp-muted" style="margin:0">Belum ada transaksi saldo.</p>'}
+   <div class="dp-card" style="padding:14px 16px">
+    <h3 class="dp-section-title" style="margin:0 0 8px;font-size:14px">Riwayat Saldo</h3>
+    ${rows.length?rows.map(x=>`<div class="dp-history" style="padding:8px 0;border-bottom:1px solid #f1f5f4"><div style="display:flex;justify-content:space-between;gap:8px"><b style="color:${x.action==='add'?'#078b17':'#b42318'};font-size:13px">${x.action==='add'?'+':'−'} ${money(x.amount)}</b><small class="dp-meta">${new Date(x.created_at).toLocaleDateString('id-ID')}</small></div><div class="dp-meta">Saldo: ${money(x.balance_after)} · ${esc(x.note||'-')}</div></div>`).join(''):'<p class="dp-meta" style="margin:0">Belum ada transaksi saldo.</p>'}
    </div>
 
-   <div class="dp-row" style="margin-top:6px">
-    <button class="dp-btn" onclick="renderDriverDashboard()">↻ Perbarui Dashboard</button>
-    <button class="dp-btn alt" onclick="driverLogout()">Keluar Akun</button>
+   <div class="dp-row" style="margin-top:4px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <button class="dp-btn" style="border-radius:12px;padding:11px;font-weight:800" onclick="renderDriverDashboard()">Perbarui</button>
+    <button class="dp-btn alt" style="border-radius:12px;padding:11px;font-weight:800" onclick="driverLogout()">Keluar</button>
    </div>`);
   setTimeout(()=>{
    try{ initDriverGoogleMap(); }catch(e){ console.warn('initDriverGoogleMap', e); }
    if(Number.isFinite(Number(s.latitude))&&Number.isFinite(Number(s.longitude))&&typeof setDriverMapPosition==='function'){
     try{ setDriverMapPosition(Number(s.latitude),Number(s.longitude),'Lokasi tersimpan Driver'); }catch(_){ }
    }
-   // Pastikan tombol Online/Offline terikat handler (fallback bila onclick inline gagal)
    const btnOn=document.getElementById('btnDriverSetOnline');
    const btnOff=document.getElementById('btnDriverSetOffline');
-   if(btnOn){
-    btnOn.onclick=function(ev){ ev.preventDefault(); if(window.toggleDriverOnlineStatus) window.toggleDriverOnlineStatus(true); };
-   }
-   if(btnOff){
-    btnOff.onclick=function(ev){ ev.preventDefault(); if(window.toggleDriverOnlineStatus) window.toggleDriverOnlineStatus(false); };
-   }
-   // Lanjutkan tracking GPS jika sesi masih Online
+   if(btnOn){ btnOn.onclick=function(ev){ ev.preventDefault(); if(window.toggleDriverOnlineStatus) window.toggleDriverOnlineStatus(true); }; }
+   if(btnOff){ btnOff.onclick=function(ev){ ev.preventDefault(); if(window.toggleDriverOnlineStatus) window.toggleDriverOnlineStatus(false); }; }
+   if(typeof window.renderDriverDashboardBanners==='function') window.renderDriverDashboardBanners();
    if(Boolean(s.is_online)){
     if(typeof window.resumeDriverOnlineTracking==='function') window.resumeDriverOnlineTracking();
     else if(typeof window.toggleDriverOnlineStatus==='function') window.toggleDriverOnlineStatus(true);
@@ -9341,6 +9393,196 @@ function updateFoodPosterSlideState() {
 })();
 </script>
 
+<script id="gonce-driver-banner-module">
+(function(){
+  const STORAGE_KEY = "gonce_driver_banner_config_v1";
+  const DEFAULT_CFG = { images: [], image_url: "" };
+  let cfg = { ...DEFAULT_CFG };
+  let draft = null;
+  let slideTimer = null;
+  let slideIdx = 0;
+
+  function getDraftImages(){
+    if (Array.isArray(draft)) return draft.filter(Boolean).slice(0, 3);
+    const imgs = Array.isArray(cfg.images) ? cfg.images.filter(Boolean) : [];
+    if (imgs.length) return imgs.slice(0, 3);
+    return cfg.image_url ? [cfg.image_url] : [];
+  }
+
+  function readLocal(){
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { ...DEFAULT_CFG };
+      const p = JSON.parse(raw);
+      const images = Array.isArray(p.images) ? p.images.filter(Boolean).slice(0, 3) : [];
+      return { images, image_url: images[0] || p.image_url || "" };
+    } catch (_) { return { ...DEFAULT_CFG }; }
+  }
+
+  async function loadFromCloud(){
+    cfg = readLocal();
+    const client = window.db || (typeof db !== "undefined" ? db : null);
+    if (!client) return cfg;
+    try {
+      const res = await client.from("app_settings").select("value").eq("key", "driver_banner_config").maybeSingle();
+      if (!res.error && res.data?.value) {
+        const p = typeof res.data.value === "string" ? JSON.parse(res.data.value) : res.data.value;
+        const images = Array.isArray(p.images) ? p.images.filter(Boolean).slice(0, 3) : [];
+        cfg = { images, image_url: images[0] || p.image_url || "" };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (_) {}
+      }
+    } catch (_) {}
+    return cfg;
+  }
+
+  function renderAdminPreview(list){
+    const box = document.getElementById("adminDriverBannerPreviewBox");
+    const badge = document.getElementById("adminDriverBannerCountBadge");
+    const imgs = Array.isArray(list) ? list.filter(Boolean).slice(0, 3) : getDraftImages();
+    if (badge) badge.textContent = imgs.length + " / 3 Slide";
+    if (!box) return;
+    if (!imgs.length) {
+      box.innerHTML = '<div class="notice" style="margin:0">Belum ada banner Driver. Upload gambar rasio 2:1.</div>';
+      return;
+    }
+    box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(${Math.min(imgs.length,3)},minmax(0,1fr));gap:8px">
+      ${imgs.map((src,i)=>`<div style="border-radius:12px;overflow:hidden;border:1px solid #C8E9D0;background:#0B3B14;aspect-ratio:2/1"><img src="${esc(src)}" alt="Banner Driver ${i+1}" style="width:100%;height:100%;object-fit:cover;display:block"></div>`).join("")}
+    </div>`;
+  }
+
+  async function fileToBannerDataUrl(file){
+    if (typeof fileToJpeg === "function") {
+      // crop-ish via max side; actual 2:1 handled by CSS object-fit cover
+      return await fileToJpeg(file, 1600, 0.84);
+    }
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result || ""));
+      r.onerror = () => reject(new Error("Gagal membaca gambar"));
+      r.readAsDataURL(file);
+    });
+  }
+
+  window.previewAdminDriverBannerFile = async function(){
+    const input = document.getElementById("driverBannerFile");
+    const files = Array.from(input?.files || []).slice(0, 3);
+    if (!files.length) return;
+    const imgs = [];
+    for (const f of files) {
+      if (f.size > 15 * 1024 * 1024) { alert("Maksimal 15 MB per gambar"); return; }
+      imgs.push(await fileToBannerDataUrl(f));
+    }
+    draft = imgs;
+    renderAdminPreview(draft);
+  };
+
+  window.previewDriverBannerSlot = async function(slot){
+    const input = document.getElementById("driverBannerSlot" + slot);
+    const file = input?.files?.[0];
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) { alert("Maksimal 15 MB per gambar"); return; }
+    const dataUrl = await fileToBannerDataUrl(file);
+    const base = getDraftImages().slice(0, 3);
+    while (base.length < 3) base.push("");
+    base[slot] = dataUrl;
+    draft = base.filter((x, i) => x || i < Math.max(...base.map((v, idx) => v ? idx : -1)) + 1);
+    // keep positions
+    draft = base.map(x => x || "").reduce((acc, cur, idx) => {
+      // retain sparse then compact for preview but keep slot order for save
+      return base;
+    }, []);
+    draft = base.slice();
+    renderAdminPreview(draft.filter(Boolean).length ? draft : []);
+    // show including empty? preview only non-empty but keep draft sparse
+    renderAdminPreview(draft.filter(Boolean));
+  };
+
+  window.clearDriverBannerSlot = function(slot){
+    const base = (Array.isArray(draft) ? draft : getDraftImages()).slice(0, 3);
+    while (base.length < 3) base.push("");
+    base[slot] = "";
+    draft = base;
+    const input = document.getElementById("driverBannerSlot" + slot);
+    if (input) input.value = "";
+    renderAdminPreview(draft.filter(Boolean));
+  };
+
+  window.saveAdminDriverBanner = async function(){
+    const imgs = (Array.isArray(draft) ? draft : getDraftImages()).filter(Boolean).slice(0, 3);
+    cfg = { images: imgs, image_url: imgs[0] || "" };
+    draft = null;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (_) {}
+    renderAdminPreview(imgs);
+    const client = window.db || (typeof db !== "undefined" ? db : null);
+    if (client) {
+      try {
+        const r = await client.from("app_settings").upsert(
+          { key: "driver_banner_config", value: JSON.stringify(cfg), updated_at: new Date().toISOString() },
+          { onConflict: "key" }
+        );
+        if (r.error) console.warn(r.error.message);
+      } catch (e) { console.warn(e); }
+    }
+    if (typeof window.renderDriverDashboardBanners === "function") window.renderDriverDashboardBanners();
+    alert("Banner Dashboard Driver (" + imgs.length + " slide) berhasil disimpan.");
+  };
+
+  window.resetAdminDriverBanner = async function(){
+    cfg = { ...DEFAULT_CFG, images: [], image_url: "" };
+    draft = null;
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    ["driverBannerFile","driverBannerSlot0","driverBannerSlot1","driverBannerSlot2"].forEach(id => {
+      const el = document.getElementById(id); if (el) el.value = "";
+    });
+    renderAdminPreview([]);
+    const client = window.db || (typeof db !== "undefined" ? db : null);
+    if (client) {
+      try {
+        await client.from("app_settings").upsert(
+          { key: "driver_banner_config", value: JSON.stringify(cfg), updated_at: new Date().toISOString() },
+          { onConflict: "key" }
+        );
+      } catch (_) {}
+    }
+    if (typeof window.renderDriverDashboardBanners === "function") window.renderDriverDashboardBanners();
+    alert("Semua banner Driver dihapus.");
+  };
+
+  window.renderDriverDashboardBanners = async function(){
+    await loadFromCloud();
+    const slot = document.getElementById("driverAdminBannerSlot");
+    if (!slot) return;
+    const imgs = (cfg.images || []).filter(Boolean).slice(0, 3);
+    if (!imgs.length) {
+      slot.style.display = "none";
+      slot.innerHTML = "";
+      if (slideTimer) { clearInterval(slideTimer); slideTimer = null; }
+      return;
+    }
+    slot.style.display = "block";
+    slideIdx = 0;
+    const paint = () => {
+      slot.innerHTML = `<img src="${esc(imgs[slideIdx])}" alt="Banner Driver">
+        <div class="dp-banner-dots">${imgs.map((_,i)=>`<button type="button" class="dp-banner-dot${i===slideIdx?' on':''}" aria-label="Slide ${i+1}"></button>`).join("")}</div>`;
+    };
+    paint();
+    if (slideTimer) clearInterval(slideTimer);
+    if (imgs.length > 1) {
+      slideTimer = setInterval(() => {
+        slideIdx = (slideIdx + 1) % imgs.length;
+        paint();
+      }, 5000);
+    }
+  };
+
+  // Init admin preview when admin page may be open
+  document.addEventListener("DOMContentLoaded", () => {
+    cfg = readLocal();
+    renderAdminPreview(getDraftImages());
+    loadFromCloud().then(() => renderAdminPreview(getDraftImages()));
+  });
+})();
+</script>
 <script id="gonce-driver-online-dispatch-module">
 (function () {
   let driverLiveWatchId = null;

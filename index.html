@@ -3215,8 +3215,8 @@ main.wrap {
 // Panel Admin tanpa Supabase Authentication. Jangan gunakan service_role key.
 // Ambil Project URL dan anon/publishable key dari Supabase > Settings > API.
 // JANGAN gunakan service_role key di aplikasi frontend.
-const SUPABASE_URL="https://giancihvygehmoqltrvd.supabase.co";
-const SUPABASE_ANON_KEY="sb_publishable_DZbMA1-vmR2ls_k-KB7Utg_Kso1j8rQ";
+const SUPABASE_URL="https://kdzohnnitdajvmuoxsbr.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_28-lTLozR-vfgGTzG6PULw_1dqa0dxn";
 const BANNER_KEY="bariklana_banners_v2";
 let db=null,stores=[],products=[],orders=[],cart=[],categories=[],selectedCategory="",selectedStoreId="",homeMode="all",foodFlow=false,activeAdminTab="dashboard",adminProductStoreFilter="all";
 let banners=[];
@@ -8517,13 +8517,19 @@ async function renderDriverDashboard(){
   const {data,error}=await db.rpc('driver_login',{p_driver_code:s.code,p_driver_pin:s.pin});
   if(error)throw error;
   s.profile=data;
+  // Sinkron status Online/GPS dari server (driver_login terbaru / app_settings / kolom drivers)
+  if(typeof data.is_online==='boolean')s.is_online=data.is_online;
+  if(data.latitude!=null)s.latitude=data.latitude;
+  if(data.longitude!=null)s.longitude=data.longitude;
+  if(data.location_updated_at)s.location_updated_at=data.location_updated_at;
   try{
    const pres=await db.from('app_settings').select('value').eq('key','driver_presence_'+String(s.code).toUpperCase()).maybeSingle();
    if(!pres.error&&pres.data?.value){
     const parsed=JSON.parse(pres.data.value);
-    if(typeof parsed.is_online==='boolean'&&typeof s.is_online!=='boolean')s.is_online=parsed.is_online;
-    if(parsed.latitude!=null&&s.latitude==null)s.latitude=parsed.latitude;
-    if(parsed.longitude!=null&&s.longitude==null)s.longitude=parsed.longitude;
+    if(typeof parsed.is_online==='boolean')s.is_online=parsed.is_online;
+    if(parsed.latitude!=null)s.latitude=parsed.latitude;
+    if(parsed.longitude!=null)s.longitude=parsed.longitude;
+    if(parsed.updated_at)s.location_updated_at=parsed.updated_at;
    }
   }catch(_){}
   s.is_online=Boolean(s.is_online);
@@ -8588,26 +8594,53 @@ async function renderDriverDashboard(){
    if(Number.isFinite(Number(s.latitude))&&Number.isFinite(Number(s.longitude))&&typeof setDriverMapPosition==='function'){
     setDriverMapPosition(Number(s.latitude),Number(s.longitude),'Lokasi tersimpan Driver');
    }
+   // Lanjutkan tracking GPS jika sesi masih Online agar Admin tetap melihat heartbeat
+   if(Boolean(s.is_online)&&typeof window.toggleDriverOnlineStatus==='function'){
+    // Jangan panggil toggle penuh (akan set ulang status); cukup resume watch+heartbeat
+    if(typeof window.resumeDriverOnlineTracking==='function'){
+     window.resumeDriverOnlineTracking();
+    }else{
+     window.toggleDriverOnlineStatus(true);
+    }
+   }
   },300);
  }catch(e){driverSessionClear();driverPortalClose();alert('Sesi Driver tidak valid. Silakan masuk kembali. '+(e.message||String(e)));openDriverModal();}
 }
 let gonceDriverMap=null,gonceDriverMapMarker=null;
 function initDriverGoogleMap(){
  const el=document.getElementById('gonceDriverMap');if(!el)return;
- if(!window.L){const st=document.getElementById('gonceDriverMapStatus');if(st)st.textContent='Google Maps belum siap. Pastikan Admin sudah memasukkan API Key, lalu muat ulang halaman.';return;}
- if(gonceDriverMap){gonceDriverMap.remove();gonceDriverMap=null;gonceDriverMapMarker=null;}
- gonceDriverMap=L.map('gonceDriverMap').setView([-7.1502,111.8818],12);
- L.tileLayer('').addTo(gonceDriverMap);
+ if(!window.L){const st=document.getElementById('gonceDriverMapStatus');if(st)st.textContent='Peta belum siap. Muat ulang halaman setelah Leaflet tersedia.';return;}
+ if(gonceDriverMap){try{gonceDriverMap.remove();}catch(_){} gonceDriverMap=null;gonceDriverMapMarker=null;}
+ const s=typeof driverSessionRead==='function'?driverSessionRead():null;
+ const startLat=Number.isFinite(Number(s?.latitude))?Number(s.latitude):-7.1502;
+ const startLon=Number.isFinite(Number(s?.longitude))?Number(s.longitude):111.8818;
+ gonceDriverMap=L.map('gonceDriverMap').setView([startLat,startLon],Number.isFinite(Number(s?.latitude))?15:12);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(gonceDriverMap);
  gonceDriverMap.on('click',e=>setDriverMapPosition(e.latlng.lat,e.latlng.lng,'Titik dipilih pada peta'));
+ if(Number.isFinite(Number(s?.latitude))&&Number.isFinite(Number(s?.longitude))){
+  gonceDriverMapMarker=L.marker([Number(s.latitude),Number(s.longitude)]).addTo(gonceDriverMap);
+ }
  setTimeout(()=>gonceDriverMap?.invalidateSize(),100);
 }
+window.initDriverGoogleMap=initDriverGoogleMap;
 function setDriverMapPosition(lat,lon,label){
  if(!Number.isFinite(Number(lat))||!Number.isFinite(Number(lon)))return;
- if(gonceDriverMap){gonceDriverMap.setView([lat,lon],16);if(gonceDriverMapMarker)gonceDriverMapMarker.setLatLng([lat,lon]);else gonceDriverMapMarker=L.marker([lat,lon]).addTo(gonceDriverMap);}
+ const la=Number(lat), lo=Number(lon);
+ if(gonceDriverMap){gonceDriverMap.setView([la,lo],16);if(gonceDriverMapMarker)gonceDriverMapMarker.setLatLng([la,lo]);else gonceDriverMapMarker=L.marker([la,lo]).addTo(gonceDriverMap);}
  const s=typeof driverSessionRead==='function'?driverSessionRead():window.gonceDriverSession;
- if(typeof syncDriverPresenceToCloud==='function') syncDriverPresenceToCloud(Boolean(s?.is_online), Number(lat), Number(lon));
- const st=document.getElementById('gonceDriverMapStatus');if(st)st.textContent=`${label}: ${Number(lat).toFixed(6)}, ${Number(lon).toFixed(6)}. Titik GPS berhasil dibagikan ke Admin (${s?.is_online?'Status ONLINE':'Status OFFLINE'}).`;
+ if(s){s.latitude=la;s.longitude=lo;if(typeof driverSessionSave==='function')driverSessionSave(s);}
+ if(typeof window.syncDriverPresenceToCloud==='function'){
+  window.syncDriverPresenceToCloud(Boolean(s?.is_online), la, lo).catch(err=>{
+   const st=document.getElementById('gonceDriverMapStatus');
+   if(st)st.textContent='Gagal membagikan GPS ke Admin: '+(err?.message||'Periksa koneksi/migrasi SQL.');
+  });
+ }else if(typeof syncDriverPresenceToCloud==='function'){
+  syncDriverPresenceToCloud(Boolean(s?.is_online), la, lo);
+ }
+ const st=document.getElementById('gonceDriverMapStatus');if(st)st.textContent=`${label}: ${la.toFixed(6)}, ${lo.toFixed(6)}. Titik GPS dibagikan ke Admin (${s?.is_online?'Status ONLINE':'Status OFFLINE'}).`;
 }
+window.setDriverMapPosition=setDriverMapPosition;
+window.locateDriverOnMap=locateDriverOnMap;
 function locateDriverOnMap(){
  const st=document.getElementById('gonceDriverMapStatus');
  if(!navigator.geolocation||!window.isSecureContext){if(st)st.textContent='GPS membutuhkan izin lokasi browser dan website HTTPS.';return;}
@@ -9347,17 +9380,42 @@ function updateFoodPosterSlideState() {
     const nextOnline = Boolean(isOnline);
     const hasLat = lat !== null && lat !== undefined && Number.isFinite(Number(lat));
     const hasLon = lon !== null && lon !== undefined && Number.isFinite(Number(lon));
-    const nextLat = hasLat ? Number(lat) : (Number.isFinite(Number(s.latitude)) ? Number(s.latitude) : null);
-    const nextLon = hasLon ? Number(lon) : (Number.isFinite(Number(s.longitude)) ? Number(s.longitude) : null);
+    // Saat Online, prioritaskan koordinat baru; jangan paksa null jika tidak dikirim (kecuali baru Online tanpa GPS)
+    let nextLat = hasLat ? Number(lat) : (Number.isFinite(Number(s.latitude)) ? Number(s.latitude) : null);
+    let nextLon = hasLon ? Number(lon) : (Number.isFinite(Number(s.longitude)) ? Number(s.longitude) : null);
     const result = await db.rpc("driver_sync_online_location", {
-      p_driver_code: s.code, p_driver_pin: s.pin, p_is_online: nextOnline,
-      p_latitude: nextLat, p_longitude: nextLon
+      p_driver_code: s.code,
+      p_driver_pin: s.pin,
+      p_is_online: nextOnline,
+      p_latitude: nextLat,
+      p_longitude: nextLon
     });
     if (result?.error) throw result.error;
-    s.is_online = nextOnline;
-    if (nextLat !== null) s.latitude = nextLat;
-    if (nextLon !== null) s.longitude = nextLon;
+    const payload = result?.data || {};
+    s.is_online = typeof payload.is_online === "boolean" ? payload.is_online : nextOnline;
+    if (payload.latitude != null) s.latitude = Number(payload.latitude);
+    else if (nextLat !== null) s.latitude = nextLat;
+    if (payload.longitude != null) s.longitude = Number(payload.longitude);
+    else if (nextLon !== null) s.longitude = nextLon;
+    s.location_updated_at = payload.updated_at || new Date().toISOString();
     if (typeof driverSessionSave === "function") driverSessionSave(s);
+
+    // Cadangan ke app_settings agar Admin yang masih membaca presence lama tetap melihat
+    try {
+      const key = "driver_presence_" + String(s.code).toUpperCase();
+      const value = JSON.stringify({
+        driver_code: String(s.code).toUpperCase(),
+        full_name: s.profile?.full_name || s.code,
+        vehicle_type: s.profile?.vehicle_type || null,
+        area: s.profile?.area || null,
+        is_online: Boolean(s.is_online),
+        latitude: s.latitude ?? null,
+        longitude: s.longitude ?? null,
+        updated_at: s.location_updated_at
+      });
+      await db.from("app_settings").upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" });
+    } catch (_) {}
+
     return true;
   }
 
@@ -9381,78 +9439,160 @@ function updateFoodPosterSlideState() {
     return list;
   }
 
+  function stopDriverLiveTracking() {
+    if (driverLiveWatchId !== null && navigator.geolocation) {
+      try { navigator.geolocation.clearWatch(driverLiveWatchId); } catch (_) {}
+      driverLiveWatchId = null;
+    }
+    if (driverHeartbeatTimer !== null) {
+      clearInterval(driverHeartbeatTimer);
+      driverHeartbeatTimer = null;
+    }
+  }
+
+  function startDriverLiveTracking() {
+    if (!navigator.geolocation) return;
+    stopDriverLiveTracking();
+
+    // Watch posisi secara berkelanjutan
+    driverLiveWatchId = navigator.geolocation.watchPosition(
+      (p) => {
+        const la = p.coords.latitude;
+        const lo = p.coords.longitude;
+        syncDriverPresenceToCloud(true, la, lo).catch((err) => {
+          applyDriverOnlineVisualState(true, "Gagal memperbarui GPS ke Admin: " + (err?.message || "Kesalahan server"));
+        });
+        if (typeof window.setDriverMapPosition === "function") {
+          window.setDriverMapPosition(la, lo, "Lokasi GPS Aktif Driver");
+        } else if (typeof setDriverMapPosition === "function") {
+          setDriverMapPosition(la, lo, "Lokasi GPS Aktif Driver");
+        }
+      },
+      (err) => {
+        applyDriverOnlineVisualState(true, "GPS watch: " + (err?.message || "Izinkan lokasi browser"));
+      },
+      { enableHighAccuracy: true, maximumAge: 8000, timeout: 20000 }
+    );
+
+    // Heartbeat setiap 25 detik agar Admin (batas 2 menit) tetap melihat Online
+    driverHeartbeatTimer = setInterval(() => {
+      const session = typeof driverSessionRead === "function" ? driverSessionRead() : window.gonceDriverSession;
+      if (!session?.is_online) return;
+      const la = Number.isFinite(Number(session.latitude)) ? Number(session.latitude) : null;
+      const lo = Number.isFinite(Number(session.longitude)) ? Number(session.longitude) : null;
+      // Ambil posisi segar bila memungkinkan; fallback ke koordinat sesi
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            syncDriverPresenceToCloud(true, pos.coords.latitude, pos.coords.longitude).catch(() => {});
+          },
+          () => {
+            syncDriverPresenceToCloud(true, la, lo).catch((err) => {
+              applyDriverOnlineVisualState(true, "Heartbeat GPS gagal: " + (err?.message || "Kesalahan server"));
+            });
+          },
+          { enableHighAccuracy: true, maximumAge: 15000, timeout: 12000 }
+        );
+      } else {
+        syncDriverPresenceToCloud(true, la, lo).catch(() => {});
+      }
+    }, 25000);
+  }
+
+  async function resumeDriverOnlineTracking() {
+    const s = typeof driverSessionRead === "function" ? driverSessionRead() : window.gonceDriverSession;
+    if (!s?.is_online) return;
+    applyDriverOnlineVisualState(true, "Melanjutkan tracking GPS…");
+    try {
+      await syncDriverPresenceToCloud(true, s.latitude ?? null, s.longitude ?? null);
+    } catch (err) {
+      applyDriverOnlineVisualState(false, "Gagal sinkron ulang Online: " + (err?.message || "Server"));
+      return;
+    }
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          try {
+            await syncDriverPresenceToCloud(true, pos.coords.latitude, pos.coords.longitude);
+            if (typeof window.setDriverMapPosition === "function") {
+              window.setDriverMapPosition(pos.coords.latitude, pos.coords.longitude, "Lokasi GPS Aktif Driver");
+            }
+            applyDriverOnlineVisualState(true, `GPS aktif: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`);
+          } catch (err) {
+            applyDriverOnlineVisualState(true, "Online; GPS gagal dikirim: " + (err?.message || ""));
+          }
+        },
+        () => applyDriverOnlineVisualState(true, "Online; izinkan GPS agar Admin melihat titik peta"),
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
+      );
+      startDriverLiveTracking();
+    }
+  }
+
   async function toggleDriverOnlineStatus(nextOnline) {
     const turnOn = Boolean(nextOnline);
     applyDriverOnlineVisualState(turnOn, turnOn ? "Mengambil titik GPS..." : "Tracking GPS dihentikan");
-    try {
-      await syncDriverPresenceToCloud(turnOn, null, null);
-    } catch (err) {
-      applyDriverOnlineVisualState(false, "Gagal menyimpan status ke server: " + (err?.message || "Periksa migrasi SQL Supabase."));
+
+    if (!turnOn) {
+      stopDriverLiveTracking();
+      try {
+        await syncDriverPresenceToCloud(false, null, null);
+      } catch (err) {
+        applyDriverOnlineVisualState(false, "Gagal menyimpan Offline: " + (err?.message || "Periksa migrasi SQL"));
+        return;
+      }
+      applyDriverOnlineVisualState(false, "Driver Offline");
+      if (typeof window.renderAdminDriverMapsTab === "function" && document.getElementById("adminDriverMapsDedicatedSection")) {
+        window.renderAdminDriverMapsTab();
+      }
       return;
     }
 
-    if (turnOn) {
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          async (pos) => {
-            const la = pos.coords.latitude;
-            const lo = pos.coords.longitude;
-            try { await syncDriverPresenceToCloud(true, la, lo); }
-            catch (err) {
-              applyDriverOnlineVisualState(false, "GPS terbaca, tetapi gagal dibagikan ke Admin: " + (err?.message || "Kesalahan server"));
-              return;
-            }
-            if (typeof setDriverMapPosition === "function") {
-              setDriverMapPosition(la, lo, "Lokasi GPS Aktif Driver");
-            }
-            applyDriverOnlineVisualState(true, `GPS aktif: ${la.toFixed(5)}, ${lo.toFixed(5)}`);
-          },
-          () => {
-            applyDriverOnlineVisualState(true, "Status Online aktif; izinkan GPS browser agar titik peta terpantau Admin");
-          },
-          { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
-        );
-
-        if (driverLiveWatchId !== null) navigator.geolocation.clearWatch(driverLiveWatchId);
-        driverLiveWatchId = navigator.geolocation.watchPosition(
-          (p) => {
-            syncDriverPresenceToCloud(true, p.coords.latitude, p.coords.longitude).catch((err) => {
-              applyDriverOnlineVisualState(false, "Gagal memperbarui GPS ke Admin: " + (err?.message || "Kesalahan server"));
-            });
-            if (typeof setDriverMapPosition === "function") {
-              setDriverMapPosition(p.coords.latitude, p.coords.longitude, "Lokasi GPS Aktif Driver");
-            }
-          },
-          () => {},
-          { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 }
-        );
-        if (driverHeartbeatTimer !== null) clearInterval(driverHeartbeatTimer);
-        driverHeartbeatTimer = setInterval(() => {
-          const session = typeof driverSessionRead === "function" ? driverSessionRead() : window.gonceDriverSession;
-          if (session?.is_online) {
-            syncDriverPresenceToCloud(true, session.latitude, session.longitude).catch((err) => {
-              applyDriverOnlineVisualState(false, "Heartbeat GPS gagal: " + (err?.message || "Kesalahan server"));
-            });
-          }
-        }, 30000);
-      } else {
-        applyDriverOnlineVisualState(true, "Status Online aktif");
-      }
-    } else {
-      if (driverLiveWatchId !== null) {
-        navigator.geolocation.clearWatch(driverLiveWatchId);
-        driverLiveWatchId = null;
-      }
-      if (driverHeartbeatTimer !== null) {
-        clearInterval(driverHeartbeatTimer);
-        driverHeartbeatTimer = null;
-      }
-      applyDriverOnlineVisualState(false, "Driver Offline");
+    // ONLINE: set status dulu, lalu wajib ambil GPS agar muncul di Peta Admin
+    try {
+      await syncDriverPresenceToCloud(true, null, null);
+    } catch (err) {
+      applyDriverOnlineVisualState(false, "Gagal menyimpan status ke server: " + (err?.message || "Periksa migrasi SQL Supabase (SQL_PETA_DRIVER_ADMIN.sql)."));
+      return;
     }
 
-    if (typeof window.renderAdminDriverMapsTab === "function" && document.getElementById("adminDriverMapsDedicatedSection")) {
-      window.renderAdminDriverMapsTab();
+    if (!navigator.geolocation) {
+      applyDriverOnlineVisualState(true, "Status Online aktif, tetapi perangkat tidak mendukung GPS");
+      return;
     }
+    if (!window.isSecureContext) {
+      applyDriverOnlineVisualState(true, "GPS butuh HTTPS. Status Online tersimpan tanpa titik peta.");
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const la = pos.coords.latitude;
+        const lo = pos.coords.longitude;
+        try {
+          await syncDriverPresenceToCloud(true, la, lo);
+        } catch (err) {
+          applyDriverOnlineVisualState(false, "GPS terbaca, tetapi gagal dibagikan ke Admin: " + (err?.message || "Kesalahan server"));
+          stopDriverLiveTracking();
+          return;
+        }
+        if (typeof window.setDriverMapPosition === "function") {
+          window.setDriverMapPosition(la, lo, "Lokasi GPS Aktif Driver");
+        } else if (typeof setDriverMapPosition === "function") {
+          setDriverMapPosition(la, lo, "Lokasi GPS Aktif Driver");
+        }
+        applyDriverOnlineVisualState(true, `GPS aktif: ${la.toFixed(5)}, ${lo.toFixed(5)}`);
+        startDriverLiveTracking();
+        if (typeof window.renderAdminDriverMapsTab === "function" && document.getElementById("adminDriverMapsDedicatedSection")) {
+          window.renderAdminDriverMapsTab();
+        }
+      },
+      (geoErr) => {
+        applyDriverOnlineVisualState(true, "Online tanpa titik GPS: " + (geoErr?.message || "Izinkan lokasi di browser, lalu tekan Online lagi atau Perbarui GPS"));
+        startDriverLiveTracking();
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 3000 }
+    );
   }
 
   async function refreshAdminLiveDrivers() {
@@ -9488,7 +9628,11 @@ function updateFoodPosterSlideState() {
   window.syncDriverPresenceToCloud = syncDriverPresenceToCloud;
   window.fetchAllDriverPresences = fetchAllDriverPresences;
   window.toggleDriverOnlineStatus = toggleDriverOnlineStatus;
+  window.resumeDriverOnlineTracking = resumeDriverOnlineTracking;
+  window.applyDriverOnlineVisualState = applyDriverOnlineVisualState;
   window.refreshAdminLiveDrivers = refreshAdminLiveDrivers;
+  window.startDriverLiveTracking = startDriverLiveTracking;
+  window.stopDriverLiveTracking = stopDriverLiveTracking;
 
   setInterval(() => {
     if (document.getElementById("adminLiveDriversGrid")) refreshAdminLiveDrivers();

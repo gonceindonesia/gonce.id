@@ -122,6 +122,54 @@ grant execute on function public.admin_list_registered_drivers_simple() to anon,
 
 commit;
 
+
+
+-- Pastikan driver_login mengembalikan status Online & koordinat terbaru
+-- agar Dashboard Driver sinkron dengan database saat dibuka ulang.
+create or replace function public.driver_login(p_driver_code text, p_driver_pin text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  d public.drivers%rowtype;
+  v_online boolean;
+begin
+  select * into d
+  from public.drivers
+  where upper(driver_code) = upper(trim(p_driver_code))
+    and is_active = true
+  limit 1;
+
+  if not found or d.pin_hash is null or p_driver_pin is null
+     or d.pin_hash <> crypt(p_driver_pin, d.pin_hash) then
+    raise exception 'ID Driver atau PIN salah, atau PIN belum dibuat Admin';
+  end if;
+
+  v_online := coalesce(d.is_online, false)
+    and d.location_updated_at is not null
+    and d.location_updated_at >= now() - interval '2 minutes';
+
+  return jsonb_build_object(
+    'driver_id', d.id,
+    'driver_code', d.driver_code,
+    'full_name', d.full_name,
+    'phone', d.phone,
+    'vehicle_type', d.vehicle_type,
+    'area', d.area,
+    'balance', d.balance,
+    'is_online', v_online,
+    'latitude', d.latitude,
+    'longitude', d.longitude,
+    'location_updated_at', d.location_updated_at
+  );
+end;
+$$;
+
+revoke all on function public.driver_login(text, text) from public;
+grant execute on function public.driver_login(text, text) to anon, authenticated;
+
 -- PENGECEKAN:
 -- select public.admin_list_registered_drivers_simple();
 -- Harus mengembalikan daftar Driver aktif, termasuk yang OFFLINE.

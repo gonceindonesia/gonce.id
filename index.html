@@ -3227,8 +3227,8 @@ main.wrap {
 // Panel Admin tanpa Supabase Authentication. Jangan gunakan service_role key.
 // Ambil Project URL dan anon/publishable key dari Supabase > Settings > API.
 // JANGAN gunakan service_role key di aplikasi frontend.
-const SUPABASE_URL="https://giancihvygehmoqltrvd.supabase.co";
-const SUPABASE_ANON_KEY="sb_publishable_DZbMA1-vmR2ls_k-KB7Utg_Kso1j8rQ";
+const SUPABASE_URL="https://kdzohnnitdajvmuoxsbr.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_28-lTLozR-vfgGTzG6PULw_1dqa0dxn";
 const BANNER_KEY="bariklana_banners_v2";
 let db=null,stores=[],products=[],orders=[],cart=[],categories=[],selectedCategory="",selectedStoreId="",homeMode="all",foodFlow=false,activeAdminTab="dashboard",adminProductStoreFilter="all";
 let banners=[];
@@ -8122,9 +8122,21 @@ async function renderDriverAdminPanel(){
   host.innerHTML=`<div class="stats"><div class="stat"><span class="muted">Menunggu</span><b>${pending.length}</b></div><div class="stat"><span class="muted">Diterima / Aktif</span><b>${gonceDriverAdminRows.filter(x=>x.status==='approved').length}</b></div><div class="stat"><span class="muted">Ditolak</span><b>${gonceDriverAdminRows.filter(x=>x.status==='rejected').length}</b></div></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" onclick="renderDriverAdminPanel()">↻ Perbarui</button><button type="button" class="secondary" onclick="gonceDriverAdminPin='';renderDriverAdminPanel()">Ganti PIN</button></div>
   ${gonceDriverAdminRows.length?gonceDriverAdminRows.map(x=>`<article class="panel" style="padding:14px;margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>${esc(x.full_name||'-')}</b><span class="badge">${x.status==='pending'?'Menunggu':x.status==='approved'?'Diterima / Aktif':'Ditolak'}</span></div><p class="muted" style="margin:6px 0">${esc(x.phone||'-')} · ${esc(x.area||'-')}</p><p style="margin:5px 0">Armada: ${esc(x.vehicle_type||'-')} · ${esc(x.vehicle_info||'-')}</p><p style="margin:5px 0">Alamat: ${esc(x.address||'-')}</p><p style="margin:5px 0">Catatan: ${esc(x.note||'-')}</p>${x.status==='pending'?`<div class="field"><label>Saldo awal (Rp)</label><input type="number" min="0" step="1000" id="driverInitial_${x.id}" value="0"></div><div class="field"><label>Alasan penolakan (jika ditolak)</label><input id="driverReason_${x.id}" maxlength="300" placeholder="Opsional"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="reviewDriverApplication('${x.id}','approved')">Terima &amp; Aktifkan</button><button type="button" class="danger" onclick="reviewDriverApplication('${x.id}','rejected')">Tolak</button></div>`:''}
-  ${x.status==='approved'?`<p><b>ID Driver:</b> ${esc(x.driver_code||'-')} · <b>Saldo:</b> ${money(x.balance||0)}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="adjustDriverBalance('${x.driver_id}','add')">+ Tambah Saldo</button><button type="button" class="danger" onclick="adjustDriverBalance('${x.driver_id}','subtract')">− Kurangi Saldo</button><button type="button" class="secondary" onclick="showDriverTransactions('${x.driver_id}')">Riwayat Saldo</button><button type="button" class="secondary" onclick="setDriverPin('${x.driver_id}','${esc(x.driver_code||'')}')">Atur PIN Driver</button></div>`:''}
+  ${x.status==='approved'?`<p><b>ID Driver:</b> ${esc(x.driver_code||'-')} · <b>Saldo:</b> ${money(x.balance||0)}</p><p class="muted" style="margin:5px 0 9px">Status: <b style="color:${x.is_online?'#078b17':'#64748b'}">${x.is_online?'ONLINE':'OFFLINE'}</b></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="adjustDriverBalance('${x.driver_id}','add')">+ Tambah Saldo</button><button type="button" class="danger" onclick="adjustDriverBalance('${x.driver_id}','subtract')">− Kurangi Saldo</button><button type="button" class="secondary" onclick="showDriverTransactions('${x.driver_id}')">Riwayat Saldo</button><button type="button" class="secondary" onclick="setDriverPin('${x.driver_id}','${esc(x.driver_code||'')}')">Atur PIN Driver</button><button type="button" class="danger" onclick="deleteDriverApplication('${x.id}','${esc(x.full_name||'Driver')}','${x.is_online?'online':'offline'}')">Hapus Driver</button></div>`:''}
   ${x.status==='rejected'?`<p class="muted">Alasan: ${esc(x.rejection_reason||'-')}</p>`:''}</article>`).join(''):'<div class="empty">Belum ada pendaftaran Driver.</div>'}`;
  }catch(e){host.innerHTML=`<div class="notice" style="color:#a11">Tidak dapat memuat data Admin: ${esc(e.message||String(e))}<br>Pastikan SQL fitur Driver sudah dijalankan dan PIN Admin benar.</div><button onclick="gonceDriverAdminPin='';renderDriverAdminPanel()">Masukkan Ulang PIN</button>`;gonceDriverAdminPin='';}
+}
+async function deleteDriverApplication(applicationId,driverName,onlineState){
+ if(onlineState==='online')return alert('Driver masih ONLINE. Minta Driver Offline terlebih dahulu sebelum dihapus.');
+ if(!confirm('HAPUS DRIVER: '+driverName+'?\\n\\nData akun Driver dan riwayat saldonya akan dihapus permanen. Riwayat pesanan tetap disimpan, tetapi tautan ke akun Driver akan dilepas. Tindakan ini tidak dapat dibatalkan.'))return;
+ const typed=prompt('Ketik HAPUS untuk mengonfirmasi penghapusan Driver:');
+ if(typed!=='HAPUS')return alert('Penghapusan dibatalkan. Konfirmasi tidak cocok.');
+ try{
+  const {data,error}=await db.rpc('admin_delete_driver_application',{p_admin_pin:gonceDriverAdminPin,p_application_id:applicationId});
+  if(error)throw error;
+  alert('Driver berhasil dihapus. Riwayat pesanan tetap tersimpan.');
+  await renderDriverAdminPanel();
+ }catch(e){alert('Gagal menghapus Driver: '+(e.message||String(e)));}
 }
 async function reviewDriverApplication(id,decision){
  const initial=Number(document.getElementById('driverInitial_'+id)?.value||0);
@@ -8598,18 +8610,15 @@ async function driverLogin(){
   // Login pakai nomor WhatsApp terdaftar (atau masih menerima kode GNC bila diisi)
   let data=null, error=null;
   const looksLikePhone=/^(\+?62|0)[0-9]{8,15}$/.test(code.replace(/[\s-]/g,'')) || (/^[0-9]{10,15}$/.test(code.replace(/\D/g,'')) && !/^GNC/i.test(code));
-  if(looksLikePhone){
-   const r=await db.rpc('driver_login',{p_driver_code:code,p_driver_pin:pin,p_login_phone:code});
-   data=r.data; error=r.error;
-   // fallback jika RPC lama belum support p_login_phone
-   if(error && /p_login_phone|function public\.driver_login|Could not find/i.test(String(error.message||error))){
-    const r2=await db.rpc('driver_login',{p_driver_code:code,p_driver_pin:pin});
-    data=r2.data; error=r2.error;
-   }
-  }else{
-   const r=await db.rpc('driver_login',{p_driver_code:code,p_driver_pin:pin});
-   data=r.data; error=r.error;
-  }
+  // Selalu gunakan signature RPC tunggal 3 argumen agar tidak ambigu.
+  // p_login_phone diisi hanya bila input terdeteksi sebagai nomor WhatsApp.
+  const loginPhone = looksLikePhone ? code : null;
+  const r=await db.rpc('driver_login',{
+   p_driver_code:code,
+   p_driver_pin:pin,
+   p_login_phone:loginPhone
+  });
+  data=r.data; error=r.error;
   if(error)throw error;
   if(!data?.driver_id)throw new Error('Data akun Driver tidak valid.');
   driverSessionSave({code:data.driver_code,pin:pin,profile:data,phone:data.phone||code});
@@ -8621,7 +8630,7 @@ async function renderDriverDashboard(){
  if(!s?.code||!s?.pin)return openDriverModal();
  if(!db)return alert('Koneksi Supabase belum tersedia.');
  try{
-  const {data,error}=await db.rpc('driver_login',{p_driver_code:s.code,p_driver_pin:s.pin});
+  const {data,error}=await db.rpc('driver_login',{p_driver_code:s.code,p_driver_pin:s.pin,p_login_phone:s.phone||null});
   if(error)throw error;
   s.profile=data;
   // Sinkron status Online/GPS dari server (driver_login terbaru / app_settings / kolom drivers)

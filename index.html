@@ -1013,12 +1013,24 @@ body {
    TAMPILAN PROFESIONAL LAYANAN RIDE GONCE
    ========================================================= */
 .ride-pro-header{
-  display:flex;align-items:center;gap:12px;
-  padding:14px 16px;margin:-4px -4px 14px;
-  border-radius:18px;
+  display:block;
+  padding:0;margin:-4px -4px 12px;
+  border-radius:16px;
+  overflow:hidden;
   background:linear-gradient(125deg,#007A0A 0%,#00AA13 100%);
   color:#FFFFFF;
-  box-shadow:0 8px 20px rgba(0,136,12,.20);
+  box-shadow:0 6px 16px rgba(0,136,12,.16);
+  aspect-ratio:2/1;
+  position:relative;
+}
+.ride-pro-header.ride-pro-banner-has-img{background:#0b3b14}
+.ride-pro-header img.ride-pro-banner-img{
+  width:100%;height:100%;object-fit:cover;display:block;
+}
+.ride-pro-header .ride-pro-banner-fallback{
+  position:absolute;inset:0;display:flex;align-items:center;gap:12px;
+  padding:14px 16px;
+  background:linear-gradient(125deg,#007A0A 0%,#00AA13 100%);
 }
 .ride-pro-badge{
   width:46px;height:46px;border-radius:14px;
@@ -3215,8 +3227,8 @@ main.wrap {
 // Panel Admin tanpa Supabase Authentication. Jangan gunakan service_role key.
 // Ambil Project URL dan anon/publishable key dari Supabase > Settings > API.
 // JANGAN gunakan service_role key di aplikasi frontend.
-const SUPABASE_URL="https://giancihvygehmoqltrvd.supabase.co";
-const SUPABASE_ANON_KEY="sb_publishable_DZbMA1-vmR2ls_k-KB7Utg_Kso1j8rQ";
+const SUPABASE_URL="https://kdzohnnitdajvmuoxsbr.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_28-lTLozR-vfgGTzG6PULw_1dqa0dxn";
 const BANNER_KEY="bariklana_banners_v2";
 let db=null,stores=[],products=[],orders=[],cart=[],categories=[],selectedCategory="",selectedStoreId="",homeMode="all",foodFlow=false,activeAdminTab="dashboard",adminProductStoreFilter="all";
 let banners=[];
@@ -3704,16 +3716,12 @@ function openFoodStorePage(id){const st=stores.find(x=>x.id===id);if(!st)return 
 function showMitra(){foodFlow=false;homeMode="mitra";selectedStoreId="";selectedCategory="";render();document.getElementById("mitraSection")?.scrollIntoView({behavior:"smooth",block:"start"});}
 function openStore(id){const st=stores.find(x=>x.id===id);if(st?.store_type==="food"){openFoodStorePage(id);return;}foodFlow=false;selectedStoreId=id;selectedCategory="";homeMode="all";render();document.getElementById("productHeading")?.scrollIntoView({behavior:"smooth",block:"start"});}
 function openRide(){
+ if(typeof window.reloadServiceBanners==="function"){try{window.reloadServiceBanners();}catch(_){}}
+
  ridePickupPoint=null;rideDestinationPoint=null;rideDistanceKm=null;rideEstimatedFare=null;
  Object.keys(rideMaps).forEach(k=>{if(rideMaps[k]){rideMaps[k].remove();rideMaps[k]=null;rideMarkers[k]=null;}});
  showModal(`
- <div class="ride-pro-header">
-  <div class="ride-pro-badge">🏍️</div>
-  <div>
-   <h2>Gonce Ride</h2>
-   <p>Ojek cepat &amp; terukur • Estimasi tarif otomatis sesuai rute jalan</p>
-  </div>
- </div>
+ <div class="ride-pro-header" id="serviceBannerRide">${(window.serviceBannerHtml&&window.serviceBannerHtml("ride","🏍️","Gonce Ride","Ojek cepat & terukur • Estimasi tarif otomatis sesuai rute jalan"))||""}</div>
  <div class="ride-pro-card">
   <div class="field" style="margin:0"><label>Nama Pemesan</label><input id="rideName" placeholder="Masukkan nama lengkap Anda"></div>
  </div>
@@ -3883,19 +3891,15 @@ async function sendRideOrder(){
 
 let carMaps={pickup:null,destination:null},carMarkers={pickup:null,destination:null};
 function openCar(){
+ if(typeof window.reloadServiceBanners==="function"){try{window.reloadServiceBanners();}catch(_){}}
+
  carPickupPoint=null;
  carDestinationPoint=null;
  carDistanceKm=null;
  carEstimatedFare=null;
  Object.keys(carMaps).forEach(k=>{if(carMaps[k]){carMaps[k].remove();carMaps[k]=null;carMarkers[k]=null;}});
  showModal(`
- <div class="ride-pro-header">
-  <div class="ride-pro-badge">🚘</div>
-  <div>
-   <h2>Gonce Car</h2>
-   <p>Layanan perjalanan mobil • Estimasi tarif otomatis sesuai rute jalan</p>
-  </div>
- </div>
+ <div class="ride-pro-header" id="serviceBannerCar">${(window.serviceBannerHtml&&window.serviceBannerHtml("car","🚘","Gonce Car","Layanan perjalanan mobil • Estimasi tarif otomatis sesuai rute jalan"))||""}</div>
  <div class="ride-pro-card">
   <div class="field" style="margin:0"><label>Nama Pemesan</label><input id="carName" autocomplete="name" placeholder="Masukkan nama lengkap Anda"></div>
  </div>
@@ -4441,6 +4445,36 @@ async function renderAdminPage(){
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
    <button type="button" onclick="saveAdminDriverBanner()">Simpan Banner Driver</button>
    <button type="button" class="secondary" onclick="resetAdminDriverBanner()">Hapus Semua Banner</button>
+  </div>
+ </section>
+
+ <section class="section" id="adminServiceBannerSection" data-admin-group="katalog">
+  <div class="adminhead">
+   <div><h2>Banner Layanan Ride / Car / Gonsen</h2><span class="muted">Header form pemesanan • Rasio 2:1</span></div>
+  </div>
+  <p class="muted">Ganti header hijau di form <b>Gonce Ride</b>, <b>Gonce Car</b>, dan <b>Gonsen</b> dengan banner gambar rasio 2:1. Jika kosong, tampil fallback teks default.</p>
+  <div style="display:grid;gap:14px">
+   <div style="background:#f8fbf9;border:1px solid #d5e9dd;border-radius:14px;padding:12px">
+    <div style="font-weight:800;color:#067A07;margin-bottom:6px">Gonce Ride</div>
+    <input id="adminSvcBannerFile_ride" type="file" accept="image/*" onchange="previewServiceBanner('ride')">
+    <div id="adminSvcBannerPrev_ride" style="margin-top:8px"></div>
+    <button type="button" class="secondary" style="margin-top:6px;padding:6px 10px;font-size:12px" onclick="clearServiceBanner('ride')">Hapus Banner Ride</button>
+   </div>
+   <div style="background:#f8fbf9;border:1px solid #d5e9dd;border-radius:14px;padding:12px">
+    <div style="font-weight:800;color:#067A07;margin-bottom:6px">Gonce Car</div>
+    <input id="adminSvcBannerFile_car" type="file" accept="image/*" onchange="previewServiceBanner('car')">
+    <div id="adminSvcBannerPrev_car" style="margin-top:8px"></div>
+    <button type="button" class="secondary" style="margin-top:6px;padding:6px 10px;font-size:12px" onclick="clearServiceBanner('car')">Hapus Banner Car</button>
+   </div>
+   <div style="background:#f8fbf9;border:1px solid #d5e9dd;border-radius:14px;padding:12px">
+    <div style="font-weight:800;color:#067A07;margin-bottom:6px">Gonsen</div>
+    <input id="adminSvcBannerFile_gonsen" type="file" accept="image/*" onchange="previewServiceBanner('gonsen')">
+    <div id="adminSvcBannerPrev_gonsen" style="margin-top:8px"></div>
+    <button type="button" class="secondary" style="margin-top:6px;padding:6px 10px;font-size:12px" onclick="clearServiceBanner('gonsen')">Hapus Banner Gonsen</button>
+   </div>
+  </div>
+  <div style="margin-top:12px">
+   <button type="button" onclick="saveServiceBanners()">Simpan Banner Layanan</button>
   </div>
  </section>
 
@@ -5579,6 +5613,8 @@ function submitUserTopUp(){
 }
 
 function openGonsen(){
+ if(typeof window.reloadServiceBanners==="function"){try{window.reloadServiceBanners();}catch(_){}}
+
  if(gonsenSettings.enabled===false){
   return alert("Layanan "+(gonsenSettings.title||"Gonsen")+" sedang dinonaktifkan oleh Admin.");
  }
@@ -5590,13 +5626,7 @@ function openGonsen(){
  const perKm=Math.max(0,Number(gonsenSettings.price_per_km)||0);
  const minFare=Math.max(0,Number(gonsenSettings.minimum_fare)||0);
  showModal(`
- <div class="ride-pro-header">
-  <div class="ride-pro-badge">📦</div>
-  <div>
-   <h2>${title}</h2>
-   <p>${subtitle}</p>
-  </div>
- </div>
+ <div class="ride-pro-header" id="serviceBannerGonsen">${(window.serviceBannerHtml&&window.serviceBannerHtml("gonsen","📦",title,subtitle))||""}</div>
  <div class="ride-pro-card">
   <div class="muted" style="font-size:12.5px"><b>Info Tarif ${title}:</b> Tarif dasar ${money(base)} + ${money(perKm)}/km (min. ${money(minFare)})<br><span style="display:block;margin-top:4px">${note}</span></div>
  </div>
@@ -9406,6 +9436,119 @@ function updateFoodPosterSlideState() {
 })();
 </script>
 
+<script id="gonce-service-banner-module">
+(function(){
+  const KEY = "service_banners_config";
+  const LS = "gonce_service_banners_v1";
+  let cfg = { ride: "", car: "", gonsen: "" };
+
+  function readLocal(){
+    try {
+      const p = JSON.parse(localStorage.getItem(LS) || "{}");
+      return {
+        ride: p.ride || "",
+        car: p.car || "",
+        gonsen: p.gonsen || ""
+      };
+    } catch (_) {
+      return { ride: "", car: "", gonsen: "" };
+    }
+  }
+
+  async function loadCfg(){
+    cfg = readLocal();
+    const client = window.db || (typeof db !== "undefined" ? db : null);
+    if (!client) return cfg;
+    try {
+      const res = await client.from("app_settings").select("value").eq("key", KEY).maybeSingle();
+      if (!res.error && res.data?.value) {
+        const p = typeof res.data.value === "string" ? JSON.parse(res.data.value) : res.data.value;
+        cfg = {
+          ride: p.ride || "",
+          car: p.car || "",
+          gonsen: p.gonsen || ""
+        };
+        try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (_) {}
+      }
+    } catch (_) {}
+    return cfg;
+  }
+
+  window.serviceBannerHtml = function(service, emoji, title, subtitle){
+    const src = (cfg && cfg[service]) || "";
+    const t = title || service;
+    const s = subtitle || "";
+    if (src) {
+      return `<img class="ride-pro-banner-img" src="${String(src).replace(/"/g,"&quot;")}" alt="${String(t).replace(/"/g,"&quot;")}">`;
+    }
+    return `<div class="ride-pro-banner-fallback"><div class="ride-pro-badge">${emoji||"🟢"}</div><div><h2>${t}</h2><p>${s}</p></div></div>`;
+  };
+
+  async function fileToData(file){
+    if (typeof fileToJpeg === "function") return await fileToJpeg(file, 1600, 0.84);
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result || ""));
+      r.onerror = () => reject(new Error("Gagal baca gambar"));
+      r.readAsDataURL(file);
+    });
+  }
+
+  function paintAdmin(){
+    ["ride","car","gonsen"].forEach((svc) => {
+      const prev = document.getElementById("adminSvcBannerPrev_" + svc);
+      if (!prev) return;
+      const src = cfg[svc] || "";
+      if (src) {
+        prev.innerHTML = `<div style="aspect-ratio:2/1;border-radius:12px;overflow:hidden;border:1px solid #c8e9d0"><img src="${String(src).replace(/"/g,"&quot;")}" alt="${svc}" style="width:100%;height:100%;object-fit:cover;display:block"></div>`;
+      } else {
+        prev.innerHTML = `<div class="notice" style="margin:0;font-size:12px">Belum ada banner ${svc}. Upload gambar rasio 2:1.</div>`;
+      }
+    });
+  }
+
+  window.previewServiceBanner = async function(svc){
+    const input = document.getElementById("adminSvcBannerFile_" + svc);
+    const file = input?.files?.[0];
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) return alert("Maksimal 15 MB");
+    cfg[svc] = await fileToData(file);
+    paintAdmin();
+  };
+
+  window.clearServiceBanner = function(svc){
+    cfg[svc] = "";
+    const input = document.getElementById("adminSvcBannerFile_" + svc);
+    if (input) input.value = "";
+    paintAdmin();
+  };
+
+  window.saveServiceBanners = async function(){
+    try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (_) {}
+    const client = window.db || (typeof db !== "undefined" ? db : null);
+    if (client) {
+      try {
+        await client.from("app_settings").upsert(
+          { key: KEY, value: JSON.stringify(cfg), updated_at: new Date().toISOString() },
+          { onConflict: "key" }
+        );
+      } catch (e) { console.warn(e); }
+    }
+    paintAdmin();
+    alert("Banner layanan (Ride / Car / Gonsen) disimpan. Rasio tampilan 2:1.");
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadCfg().then(paintAdmin);
+  });
+  // refresh when admin may open later
+  setInterval(() => {
+    if (document.getElementById("adminServiceBannerSection")) paintAdmin();
+  }, 8000);
+  // expose reload before opening modals
+  window.reloadServiceBanners = loadCfg;
+})();
+</script>
 <script id="gonce-driver-banner-module">
 (function(){
   const STORAGE_KEY = "gonce_driver_banner_config_v1";

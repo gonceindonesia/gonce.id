@@ -3227,8 +3227,8 @@ main.wrap {
 // Panel Admin tanpa Supabase Authentication. Jangan gunakan service_role key.
 // Ambil Project URL dan anon/publishable key dari Supabase > Settings > API.
 // JANGAN gunakan service_role key di aplikasi frontend.
-const SUPABASE_URL="https://giancihvygehmoqltrvd.supabase.co";
-const SUPABASE_ANON_KEY="sb_publishable_DZbMA1-vmR2ls_k-KB7Utg_Kso1j8rQ";
+const SUPABASE_URL="https://kdzohnnitdajvmuoxsbr.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_28-lTLozR-vfgGTzG6PULw_1dqa0dxn";
 const BANNER_KEY="bariklana_banners_v2";
 let db=null,stores=[],products=[],orders=[],cart=[],categories=[],selectedCategory="",selectedStoreId="",homeMode="all",foodFlow=false,activeAdminTab="dashboard",adminProductStoreFilter="all";
 let banners=[];
@@ -3864,7 +3864,7 @@ async function calculateRideFare(){
 async function sendRideOrder(){
  const name=document.getElementById("rideName")?.value.trim(),pickup=document.getElementById("ridePickup")?.value.trim(),destination=document.getElementById("rideDestination")?.value.trim(),note=document.getElementById("rideNote")?.value.trim();
  if(!name||!pickup||!destination)return alert("Lengkapi nama, lokasi penjemputan, dan tujuan.");
- const phone=(stores.find(s=>s.whatsapp)?.whatsapp||"").replace(/\D/g,"").replace(/^0/,"62");if(!phone)return alert("Nomor WhatsApp Admin belum diatur. Isi nomor WhatsApp pada pengaturan toko Admin.");
+ const phone=(typeof window.getAdminOrderWhatsapp==="function"?window.getAdminOrderWhatsapp():"");if(!phone)return alert("Nomor WhatsApp Pemesanan Admin belum diatur. Buka Admin → WhatsApp Pemesanan.");
  const pickupLink=ridePickupPoint?`https://maps.google.com/?q=${ridePickupPoint.lat},${ridePickupPoint.lon}`:pickup;
  const destinationLink=rideDestinationPoint?`https://maps.google.com/?q=${rideDestinationPoint.lat},${rideDestinationPoint.lon}`:destination;
  const msg=[
@@ -3997,7 +3997,7 @@ async function calculateCarFare(){
 function sendCarOrder(){
  const name=document.getElementById("carName")?.value.trim(),pickup=document.getElementById("carPickup")?.value.trim(),destination=document.getElementById("carDestination")?.value.trim(),note=document.getElementById("carNote")?.value.trim();
  if(!name||!pickup||!destination)return alert("Lengkapi nama, lokasi penjemputan, dan tujuan.");
- const phone=(stores.find(s=>s.whatsapp)?.whatsapp||"").replace(/\D/g,"").replace(/^0/,"62");if(!phone)return alert("Nomor WhatsApp Admin belum diatur. Isi nomor WhatsApp pada pengaturan toko Admin.");
+ const phone=(typeof window.getAdminOrderWhatsapp==="function"?window.getAdminOrderWhatsapp():"");if(!phone)return alert("Nomor WhatsApp Pemesanan Admin belum diatur. Buka Admin → WhatsApp Pemesanan.");
  const pickupLink=carPickupPoint?`https://maps.google.com/?q=${carPickupPoint.lat},${carPickupPoint.lon}`:pickup;
  const destinationLink=carDestinationPoint?`https://maps.google.com/?q=${carDestinationPoint.lat},${carDestinationPoint.lon}`:destination;
  const msg=[
@@ -5743,7 +5743,7 @@ async function confirmGonsenRequest(){
  const note=String(document.getElementById("gonsenNote")?.value||"").trim();
  if(!sender||!pickup||!dest)return alert("Lengkapi Nama Pengirim, Alamat Jemput, dan Alamat Tujuan.");
  const est=calculateGonsenEstimate(km);
- const waNumber=(stores.find(s=>s.whatsapp)?.whatsapp||"081217649207").replace(/\D/g,"").replace(/^0/,"62");
+ const waNumber=(typeof window.getAdminOrderWhatsapp==="function"?window.getAdminOrderWhatsapp():"");if(!waNumber)return alert("Nomor WhatsApp Pemesanan Admin belum diatur. Buka Admin → WhatsApp Pemesanan.");
  const text=[
   `*PESANAN ${(gonsenSettings.title||"GONSEN").toUpperCase()}*`,
   `Pengirim: ${sender}${wa?` (${wa})`:""}`,
@@ -8910,6 +8910,29 @@ window.addEventListener('pageshow',updateDriverServiceLabel);
  const $=id=>document.getElementById(id);
  const normPhone=v=>String(v||'').replace(/\D/g,'').replace(/^0/,'62');
  window.gonceFoodOrderWhatsapp=window.gonceFoodOrderWhatsapp||'';
+  /** Nomor WhatsApp pusat untuk SEMUA order: Ride, Car, Gonsen, Food */
+  window.getAdminOrderWhatsapp = function(){
+    const primary = String(window.gonceFoodOrderWhatsapp||'').trim();
+    if(primary) return primary.replace(/\D/g,'').replace(/^0/,'62');
+    try{
+      const fromStore = (typeof stores!=='undefined' && Array.isArray(stores))
+        ? (stores.find(s=>s && s.whatsapp)?.whatsapp || '')
+        : '';
+      if(fromStore) return String(fromStore).replace(/\D/g,'').replace(/^0/,'62');
+    }catch(_){}
+    return '';
+  };
+  window.openAdminOrderWhatsapp = function(message){
+    const phone = window.getAdminOrderWhatsapp();
+    if(!phone){
+      alert('Nomor WhatsApp Pemesanan Admin belum diatur. Buka Admin → WhatsApp Pemesanan.');
+      return false;
+    }
+    const text = encodeURIComponent(String(message||''));
+    window.open('https://wa.me/'+phone+'?text='+text, '_blank');
+    return true;
+  };
+
  window.gonceFoodPartnerSession=window.gonceFoodPartnerSession||null;
  async function refreshOrderPhone(){
   try{if(typeof db==='undefined'||!db)return;const r=await db.rpc('gonce_get_food_order_whatsapp');if(!r.error)window.gonceFoodOrderWhatsapp=String(r.data||'').trim();}catch(e){console.warn('Nomor WhatsApp Admin belum dimuat',e);}
@@ -8991,8 +9014,8 @@ window.addEventListener('pageshow',updateDriverServiceLabel);
  // Add Admin tab for central WhatsApp order number.
  const priorRender=window.renderAdminPage;
  if(typeof priorRender==='function')window.renderAdminPage=async function(){const result=await priorRender.apply(this,arguments);const nav=document.querySelector('#adminContent .gonce-admin-nav');if(nav&&!nav.querySelector('[data-admin-tab="food-partner"]')){const b=document.createElement('button');b.type='button';b.className='gonce-admin-tab';b.dataset.adminTab='food-partner';b.textContent='Pendaftaran Mitra Food';b.onclick=()=>{setAdminTab('food-partner');renderFoodPartnerAdminPanel();};nav.appendChild(b);}if(nav&&!nav.querySelector('[data-admin-tab="food-wa"]')){const b=document.createElement('button');b.type='button';b.className='gonce-admin-tab';b.dataset.adminTab='food-wa';b.textContent='WhatsApp Pemesanan';b.onclick=()=>{setAdminTab('food-wa');renderFoodOrderSettings();};nav.appendChild(b);}let sec=$('gonceFoodPartnerAdminSection');if(!sec){sec=document.createElement('section');sec.id='gonceFoodPartnerAdminSection';sec.className='section';sec.dataset.adminGroup='food-partner';sec.innerHTML='<div class="adminhead"><h2>Pendaftaran Mitra Food</h2><button class="secondary" onclick="renderFoodPartnerAdminPanel()">Perbarui</button></div><div id="gonceFoodPartnerAdminPanel"></div>';document.getElementById('adminContent')?.appendChild(sec);}let wa=$('gonceFoodOrderAdminSection');if(!wa){wa=document.createElement('section');wa.id='gonceFoodOrderAdminSection';wa.className='section';wa.dataset.adminGroup='food-wa';wa.innerHTML='<div class="adminhead"><h2>Nomor WhatsApp Pemesanan</h2></div><div id="gonceFoodOrderAdminPanel"></div>';document.getElementById('adminContent')?.appendChild(wa);}if(activeAdminTab==='food-partner')renderFoodPartnerAdminPanel();if(activeAdminTab==='food-wa')renderFoodOrderSettings();return result;};
- window.renderFoodOrderSettings=async function(){const host=$('gonceFoodOrderAdminPanel');if(!host)return;if(typeof ensureDriverAdminPin==='function'&&!await ensureDriverAdminPin()){host.innerHTML='<p>PIN Admin diperlukan.</p>';return;}await refreshOrderPhone();host.innerHTML=`<div class="panel" style="padding:16px"><p>Semua pesanan Mitra Food dari keranjang maupun poster menu akan diarahkan ke nomor WhatsApp ini.</p><div class="field"><label>Nomor WhatsApp Admin untuk Pemesanan</label><input id="gonceAdminOrderPhone" type="tel" value="${esc(window.gonceFoodOrderWhatsapp||'')}" placeholder="08xxxxxxxxxx"></div><button onclick="saveFoodOrderSettings()">Simpan Nomor WhatsApp</button></div>`;};
- window.saveFoodOrderSettings=async function(){const phone=$('gonceAdminOrderPhone')?.value.trim();if(!phone||phone.replace(/\D/g,'').length<9)return alert('Nomor WhatsApp tidak valid.');try{const {error}=await db.rpc('admin_set_food_order_whatsapp',{p_admin_pin:gonceDriverAdminPin,p_phone:phone});if(error)throw error;window.gonceFoodOrderWhatsapp=phone;alert('Nomor WhatsApp pemesanan Admin berhasil disimpan.');renderFoodOrderSettings();}catch(e){alert('Gagal menyimpan nomor: '+(e.message||e));}};
+ window.renderFoodOrderSettings=async function(){const host=$('gonceFoodOrderAdminPanel');if(!host)return;if(typeof ensureDriverAdminPin==='function'&&!await ensureDriverAdminPin()){host.innerHTML='<p>PIN Admin diperlukan.</p>';return;}await refreshOrderPhone();host.innerHTML=`<div class="panel" style="padding:16px"><p><b>Nomor pusat pengelola order pengguna.</b> Semua pesanan <b>Gonce Ride</b>, <b>Gonce Car</b>, <b>Gonsen</b>, dan <b>Mitra Food (Gonfood)</b> dari aplikasi akan diarahkan ke nomor WhatsApp ini.</p><div class="field"><label>Nomor WhatsApp Admin (Order Pusat)</label><input id="gonceAdminOrderPhone" type="tel" value="${esc(window.gonceFoodOrderWhatsapp||'')}" placeholder="08xxxxxxxxxx"></div><button onclick="saveFoodOrderSettings()">Simpan Nomor WhatsApp Order</button><p class="muted" style="margin-top:10px;font-size:12px">Setelah disimpan, satu nomor ini menerima order Ride, Car, Gonsen, dan Food.</p></div>`;};
+ window.saveFoodOrderSettings=async function(){const phone=$('gonceAdminOrderPhone')?.value.trim();if(!phone||phone.replace(/\D/g,'').length<9)return alert('Nomor WhatsApp tidak valid.');try{const {error}=await db.rpc('admin_set_food_order_whatsapp',{p_admin_pin:gonceDriverAdminPin,p_phone:phone});if(error)throw error;window.gonceFoodOrderWhatsapp=phone;alert('Nomor WhatsApp Order Pusat berhasil disimpan. Berlaku untuk Ride, Car, Gonsen, dan Food.');renderFoodOrderSettings();}catch(e){alert('Gagal menyimpan nomor: '+(e.message||e));}};
 })();
 </script>
 

@@ -3215,8 +3215,8 @@ main.wrap {
 // Panel Admin tanpa Supabase Authentication. Jangan gunakan service_role key.
 // Ambil Project URL dan anon/publishable key dari Supabase > Settings > API.
 // JANGAN gunakan service_role key di aplikasi frontend.
-const SUPABASE_URL="https://giancihvygehmoqltrvd.supabase.co";
-const SUPABASE_ANON_KEY="sb_publishable_DZbMA1-vmR2ls_k-KB7Utg_Kso1j8rQ";
+const SUPABASE_URL="https://kdzohnnitdajvmuoxsbr.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_28-lTLozR-vfgGTzG6PULw_1dqa0dxn";
 const BANNER_KEY="bariklana_banners_v2";
 let db=null,stores=[],products=[],orders=[],cart=[],categories=[],selectedCategory="",selectedStoreId="",homeMode="all",foodFlow=false,activeAdminTab="dashboard",adminProductStoreFilter="all";
 let banners=[];
@@ -8137,16 +8137,22 @@ async function showDriverTransactions(driverId){
 #gonceUserPortal .up-head:after{content:"";position:absolute;width:260px;height:260px;border:1px solid #ffffff26;border-radius:50%;right:-100px;top:-130px;box-shadow:0 0 0 28px #ffffff0d,0 0 0 58px #ffffff08}
 /* Dashboard Driver — tampilan profesional & minimal */
 #gonceDriverPortal{background:#f4f6f5;min-height:100vh}
-#gonceDriverPortal .dp-head{background:#fff;color:#0f172a;padding:12px 16px 14px;border-bottom:1px solid #e5ebe7;position:sticky;top:0;z-index:20;box-shadow:0 1px 0 #00000006}
+#gonceDriverPortal .dp-head{background:#fff;color:#0f172a;padding:8px 12px;border-bottom:1px solid #e5ebe7;position:sticky;top:0;z-index:20;box-shadow:0 1px 0 #00000006}
 #gonceDriverPortal .dp-head:after{display:none}
-#gonceDriverPortal .dp-wrap{max-width:720px;margin:auto;padding:14px 14px 28px;position:relative}
+#gonceDriverPortal .dp-wrap{max-width:720px;margin:auto;padding:10px 12px 24px;position:relative}
+#gonceDriverPortal .dp-head .dp-wrap{padding:0;max-width:720px}
 #gonceUserPortal .up-wrap{max-width:760px;margin:auto;padding:16px;position:relative}
-#gonceDriverPortal .dp-back{border:1px solid #d7e5db;border-radius:11px;padding:8px 12px;background:#f7faf8;color:#0b6b18;font-weight:800;cursor:pointer;font-size:13px}
+#gonceDriverPortal .dp-head-row{display:flex;align-items:center;gap:10px;min-height:44px}
+#gonceDriverPortal .dp-head-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px}
+#gonceDriverPortal .dp-back{border:1px solid #d7e5db;border-radius:10px;padding:7px 10px;background:#f7faf8;color:#0b6b18;font-weight:800;cursor:pointer;font-size:12px;white-space:nowrap;flex:0 0 auto}
 #gonceUserPortal .up-back{border:1px solid #ffffff66;border-radius:13px;padding:10px 14px;background:#ffffff;color:#087b19;font-weight:800;cursor:pointer}
-#gonceDriverPortal .dp-title{font-size:18px;font-weight:800;letter-spacing:-.2px;margin:10px 0 2px;color:#0f172a}
+#gonceDriverPortal .dp-title{font-size:15px;font-weight:800;letter-spacing:-.2px;margin:0;color:#0f172a;line-height:1.2}
 #gonceUserPortal .up-title{font-size:clamp(27px,6vw,38px);font-weight:900;letter-spacing:-.7px;margin:22px 0 5px}
-#gonceDriverPortal .dp-sub{font-size:12.5px;color:#64748b;opacity:1}
+#gonceDriverPortal .dp-sub{font-size:11px;color:#64748b;opacity:1;line-height:1.25;margin:0}
 #gonceUserPortal .up-sub{font-size:15px;opacity:.9}
+#gonceDriverPortal .dp-head-avatar{width:40px;height:40px;border-radius:50%;flex:0 0 40px;overflow:hidden;border:2px solid #dcfce7;background:linear-gradient(145deg,#e8f8ec,#cdeed8);display:grid;place-items:center;font-size:18px;box-shadow:0 1px 4px #0f172a12}
+#gonceDriverPortal .dp-head-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+#gonceDriverPortal .dp-banner-slot{margin:0 0 10px}
 #gonceDriverPortal .dp-banner-slot{margin:0 0 12px;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;background:#eef2f0;aspect-ratio:2/1;position:relative}
 #gonceDriverPortal .dp-banner-slot img{width:100%;height:100%;object-fit:cover;display:block}
 #gonceDriverPortal .dp-banner-slot .dp-banner-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:5px}
@@ -8526,10 +8532,11 @@ function updateDriverServiceLabel(){
 function driverPortalClose(){
  document.getElementById('gonceDriverPortal')?.remove();
 }
-function driverPortalBase(title,sub,content){
+function driverPortalBase(title,sub,content,headExtra){
  driverPortalClose();
  const el=document.createElement('section');el.id='gonceDriverPortal';
- el.innerHTML=`<div class="dp-head"><div class="dp-wrap"><button class="dp-back" onclick="driverPortalClose()">← Kembali ke GONCE</button><h1 class="dp-title">${title}</h1><div class="dp-sub">${sub}</div></div></div><div class="dp-wrap">${content}</div>`;
+ const right=headExtra||`<div class="dp-head-avatar" aria-label="Profil">🛵</div>`;
+ el.innerHTML=`<div class="dp-head"><div class="dp-wrap"><div class="dp-head-row"><button class="dp-back" onclick="driverPortalClose()">← Kembali</button><div class="dp-head-main"><h1 class="dp-title">${title}</h1><div class="dp-sub">${sub}</div></div>${right}</div></div></div><div class="dp-wrap">${content}</div>`;
  document.body.appendChild(el);
 }
 function openDriverModal(){
@@ -8594,7 +8601,13 @@ async function renderDriverDashboard(){
   if(hist.error)throw hist.error;
   const rows=Array.isArray(hist.data)?hist.data:[];
   const isOnline=Boolean(s.is_online);
-  driverPortalBase('Dashboard Driver','Status kerja • GPS • Saldo',`
+  const _dn=String(data.full_name||'D').trim();
+  const _ini=(_dn.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('')||'D').toUpperCase();
+  const _photo=data.photo_url||data.avatar_url||data.profile_photo||s.profile?.photo_url||'';
+  const _headAvatar=_photo
+    ? `<div class="dp-head-avatar" aria-label="Foto profil"><img src="${esc(_photo)}" alt="${esc(_dn)}"></div>`
+    : `<div class="dp-head-avatar" aria-label="Profil" title="${esc(_dn)}" style="font-size:13px;font-weight:800;color:#0b6b18">${esc(_ini)}</div>`;
+  driverPortalBase('Dashboard Driver','Status • GPS • Saldo',`
    <div id="driverAdminBannerSlot" class="dp-banner-slot" style="display:none"></div>
 
    <div class="dp-card" style="padding:16px">
@@ -8646,7 +8659,7 @@ async function renderDriverDashboard(){
    <div class="dp-row" style="margin-top:4px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
     <button class="dp-btn" style="border-radius:12px;padding:11px;font-weight:800" onclick="renderDriverDashboard()">Perbarui</button>
     <button class="dp-btn alt" style="border-radius:12px;padding:11px;font-weight:800" onclick="driverLogout()">Keluar</button>
-   </div>`);
+   </div>`, _headAvatar);
   setTimeout(()=>{
    try{ initDriverGoogleMap(); }catch(e){ console.warn('initDriverGoogleMap', e); }
    if(Number.isFinite(Number(s.latitude))&&Number.isFinite(Number(s.longitude))&&typeof setDriverMapPosition==='function'){

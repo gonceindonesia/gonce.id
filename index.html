@@ -3227,8 +3227,8 @@ main.wrap {
 // Panel Admin tanpa Supabase Authentication. Jangan gunakan service_role key.
 // Ambil Project URL dan anon/publishable key dari Supabase > Settings > API.
 // JANGAN gunakan service_role key di aplikasi frontend.
-const SUPABASE_URL="https://giancihvygehmoqltrvd.supabase.co";
-const SUPABASE_ANON_KEY="sb_publishable_DZbMA1-vmR2ls_k-KB7Utg_Kso1j8rQ";
+const SUPABASE_URL="https://kdzohnnitdajvmuoxsbr.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_28-lTLozR-vfgGTzG6PULw_1dqa0dxn";
 const BANNER_KEY="bariklana_banners_v2";
 let db=null,stores=[],products=[],orders=[],cart=[],categories=[],selectedCategory="",selectedStoreId="",homeMode="all",foodFlow=false,activeAdminTab="dashboard",adminProductStoreFilter="all";
 let banners=[];
@@ -8574,7 +8574,7 @@ function openDriverModal(){
  if(s){gonceDriverSession=s;return renderDriverDashboard();}
  showModal(`<div class="driver-pro-hero"><div class="driver-pro-avatar">🛵</div><div><h2>Area Mitra Driver GONCE</h2><p>Masuk untuk membuka halaman khusus Driver yang sudah disetujui Admin.</p></div></div>
  <div class="driver-pro-section"><div class="driver-pro-section-title">Masuk Driver</div>
- <div class="field"><label>ID Driver</label><input id="driverLoginCode" placeholder="Contoh: GNC-000001" autocomplete="username"></div>
+ <div class="field"><label>Nomor WhatsApp</label><input id="driverLoginCode" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx (nomor saat daftar)" autocomplete="tel"></div>
  <div class="field"><label>PIN Driver</label><input id="driverLoginPin" type="password" inputmode="numeric" maxlength="12" placeholder="PIN dari Admin" autocomplete="current-password"></div>
  <button type="button" class="driver-pro-submit" onclick="driverLogin()">Masuk Dashboard Driver</button>
  <p class="muted" style="margin-top:12px">Belum menjadi Driver? Silakan daftar terlebih dahulu.</p><button type="button" class="secondary" onclick="openDriverRegistrationForm()">Daftar Mitra Driver</button>
@@ -8592,13 +8592,27 @@ function openDriverRegistrationForm(){
 async function driverLogin(){
  const code=String(document.getElementById('driverLoginCode')?.value||'').trim();
  const pin=String(document.getElementById('driverLoginPin')?.value||'').trim();
- if(!code||!pin)return alert('Masukkan ID Driver dan PIN.');
+ if(!code||!pin)return alert('Masukkan Nomor WhatsApp dan PIN Driver.');
  if(!db)return alert('Koneksi Supabase belum tersedia.');
  try{
-  const {data,error}=await db.rpc('driver_login',{p_driver_code:code,p_driver_pin:pin});
+  // Login pakai nomor WhatsApp terdaftar (atau masih menerima kode GNC bila diisi)
+  let data=null, error=null;
+  const looksLikePhone=/^(\+?62|0)[0-9]{8,15}$/.test(code.replace(/[\s-]/g,'')) || (/^[0-9]{10,15}$/.test(code.replace(/\D/g,'')) && !/^GNC/i.test(code));
+  if(looksLikePhone){
+   const r=await db.rpc('driver_login',{p_driver_code:code,p_driver_pin:pin,p_login_phone:code});
+   data=r.data; error=r.error;
+   // fallback jika RPC lama belum support p_login_phone
+   if(error && /p_login_phone|function public\.driver_login|Could not find/i.test(String(error.message||error))){
+    const r2=await db.rpc('driver_login',{p_driver_code:code,p_driver_pin:pin});
+    data=r2.data; error=r2.error;
+   }
+  }else{
+   const r=await db.rpc('driver_login',{p_driver_code:code,p_driver_pin:pin});
+   data=r.data; error=r.error;
+  }
   if(error)throw error;
   if(!data?.driver_id)throw new Error('Data akun Driver tidak valid.');
-  driverSessionSave({code:data.driver_code,pin:pin,profile:data});
+  driverSessionSave({code:data.driver_code,pin:pin,profile:data,phone:data.phone||code});
   closeModal();renderDriverDashboard();
  }catch(e){alert('Login Driver gagal: '+(e.message||String(e)));}
 }
@@ -8686,6 +8700,11 @@ async function renderDriverDashboard(){
     ${rows.length?rows.map(x=>`<div class="dp-history" style="padding:8px 0;border-bottom:1px solid #f1f5f4"><div style="display:flex;justify-content:space-between;gap:8px"><b style="color:${x.action==='add'?'#078b17':'#b42318'};font-size:13px">${x.action==='add'?'+':'−'} ${money(x.amount)}</b><small class="dp-meta">${new Date(x.created_at).toLocaleDateString('id-ID')}</small></div><div class="dp-meta">Saldo: ${money(x.balance_after)} · ${esc(x.note||'-')}</div></div>`).join(''):'<p class="dp-meta" style="margin:0">Belum ada transaksi saldo.</p>'}
    </div>
 
+   <div class="dp-card" style="padding:14px 16px">
+    <h3 class="dp-section-title" style="margin:0 0 6px;font-size:14px">Keamanan Akun</h3>
+    <p class="dp-meta" style="margin:0 0 10px">Ubah PIN Driver Anda sendiri. PIN baru 6–12 digit angka.</p>
+    <button type="button" class="dp-btn" style="border-radius:12px;padding:11px;font-weight:800;width:100%;background:#0f172a;color:#fff;border:1px solid #0f172a" onclick="openDriverChangePinModal()">Ubah PIN Driver</button>
+   </div>
    <div class="dp-row" style="margin-top:4px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
     <button class="dp-btn" style="border-radius:12px;padding:11px;font-weight:800" onclick="renderDriverDashboard()">Perbarui</button>
     <button class="dp-btn alt" style="border-radius:12px;padding:11px;font-weight:800" onclick="driverLogout()">Keluar</button>
@@ -8749,6 +8768,75 @@ function locateDriverOnMap(){
  navigator.geolocation.getCurrentPosition(p=>setDriverMapPosition(p.coords.latitude,p.coords.longitude,'Lokasi GPS Mitra Driver'),e=>{if(st)st.textContent='GPS gagal: '+(e.message||'Periksa izin lokasi.');},{enableHighAccuracy:true,timeout:30000,maximumAge:5000});
 }
 function driverLogout(){driverSessionClear();driverPortalClose();openDriverModal();}
+
+async function openDriverChangePinModal(){
+ const s=typeof driverSessionRead==='function'?driverSessionRead():null;
+ if(!s?.code||!s?.pin)return alert('Sesi Driver tidak valid. Silakan masuk kembali.');
+ showModal(`<div class="driver-pro-hero"><div class="driver-pro-avatar">🔒</div><div><h2>Ubah PIN Driver</h2><p>PIN disimpan terenkripsi. Jangan bagikan PIN baru ke orang lain.</p></div></div>
+  <div class="driver-pro-section">
+   <div class="field"><label>PIN Lama</label><input id="drvOldPin" type="password" inputmode="numeric" maxlength="12" placeholder="PIN saat ini"></div>
+   <div class="field"><label>PIN Baru</label><input id="drvNewPin" type="password" inputmode="numeric" maxlength="12" placeholder="6–12 digit angka"></div>
+   <div class="field"><label>Ulangi PIN Baru</label><input id="drvNewPin2" type="password" inputmode="numeric" maxlength="12" placeholder="Ulangi PIN baru"></div>
+   <button type="button" class="driver-pro-submit" onclick="submitDriverChangePin()">Simpan PIN Baru</button>
+  </div>`);
+}
+async function submitDriverChangePin(){
+ const s=typeof driverSessionRead==='function'?driverSessionRead():null;
+ if(!s?.code)return alert('Sesi Driver tidak valid.');
+ const oldPin=String(document.getElementById('drvOldPin')?.value||'').trim();
+ const n1=String(document.getElementById('drvNewPin')?.value||'').trim();
+ const n2=String(document.getElementById('drvNewPin2')?.value||'').trim();
+ if(!oldPin||!n1||!n2)return alert('Lengkapi semua kolom PIN.');
+ if(n1!==n2)return alert('PIN baru tidak sama.');
+ if(!/^[0-9]{6,12}$/.test(n1))return alert('PIN baru harus 6–12 digit angka.');
+ if(oldPin===n1)return alert('PIN baru harus berbeda dari PIN lama.');
+ if(!db)return alert('Koneksi Supabase belum tersedia.');
+ try{
+  const {data,error}=await db.rpc('driver_change_pin',{p_driver_code:s.code,p_old_pin:oldPin,p_new_pin:n1});
+  if(error)throw error;
+  s.pin=n1;
+  if(typeof driverSessionSave==='function')driverSessionSave(s);
+  closeModal();
+  alert('PIN Driver berhasil diubah. Gunakan PIN baru saat login berikutnya.');
+ }catch(e){alert('Gagal ubah PIN: '+(e.message||String(e)));}
+}
+window.openDriverChangePinModal=openDriverChangePinModal;
+window.submitDriverChangePin=submitDriverChangePin;
+
+window.openFoodPartnerChangePinModal=function(){
+ const s=window.gonceFoodPartnerSession;
+ if(!s?.phone||!s?.pin)return alert('Sesi Mitra Food tidak valid. Silakan masuk kembali.');
+ showModal(`<div class="driver-pro-hero"><div class="driver-pro-avatar">🔒</div><div><h2>Ubah PIN Mitra Food</h2><p>PIN akun toko Anda. Simpan sendiri dan jangan dibagikan.</p></div></div>
+  <div class="driver-pro-section">
+   <div class="field"><label>PIN Lama</label><input id="fpOldPin" type="password" inputmode="numeric" maxlength="12" placeholder="PIN saat ini"></div>
+   <div class="field"><label>PIN Baru</label><input id="fpNewPin" type="password" inputmode="numeric" maxlength="12" placeholder="6–12 digit angka"></div>
+   <div class="field"><label>Ulangi PIN Baru</label><input id="fpNewPin2" type="password" inputmode="numeric" maxlength="12" placeholder="Ulangi PIN baru"></div>
+   <button type="button" class="driver-pro-submit" onclick="submitFoodPartnerChangePin()">Simpan PIN Baru</button>
+  </div>`);
+};
+window.submitFoodPartnerChangePin=async function(){
+ const s=window.gonceFoodPartnerSession;
+ if(!s?.phone)return alert('Sesi Mitra Food tidak valid.');
+ const oldPin=String(document.getElementById('fpOldPin')?.value||'').trim();
+ const n1=String(document.getElementById('fpNewPin')?.value||'').trim();
+ const n2=String(document.getElementById('fpNewPin2')?.value||'').trim();
+ if(!oldPin||!n1||!n2)return alert('Lengkapi semua kolom PIN.');
+ if(n1!==n2)return alert('PIN baru tidak sama.');
+ if(!/^[0-9]{6,12}$/.test(n1))return alert('PIN baru harus 6–12 digit angka.');
+ if(oldPin===n1)return alert('PIN baru harus berbeda dari PIN lama.');
+ if(!db)return alert('Koneksi Supabase belum tersedia.');
+ try{
+  const {error}=await db.rpc('food_partner_change_pin',{p_phone:s.phone,p_old_pin:oldPin,p_new_pin:n1});
+  if(error)throw error;
+  s.pin=n1;
+  window.gonceFoodPartnerSession=s;
+  try{localStorage.setItem('gonce_food_partner_session_v1',JSON.stringify({phone:s.phone,pin:n1}));}catch(_){}
+  closeModal();
+  alert('PIN Mitra Food berhasil diubah. Gunakan PIN baru saat login berikutnya.');
+ }catch(e){alert('Gagal ubah PIN: '+(e.message||String(e)));}
+};
+
+
 async function setDriverPin(driverId,driverCode){
  const pin=prompt('Buat PIN Driver untuk '+driverCode+' (6–12 digit angka):');
  if(pin===null)return;
@@ -8832,7 +8920,7 @@ window.addEventListener('pageshow',updateDriverServiceLabel);
   <button type="button" class="driver-pro-submit" id="driverSubmitBtn" onclick="confirmDriverRegistration()">Kirim Pendaftaran</button>`);
  };
  window.openDriverPortalLogin=function(){
-  showModal(`<div class="driver-pro-hero"><div class="driver-pro-avatar">🛵</div><div><h2>Area Mitra Driver GONCE</h2><p>Masuk untuk membuka halaman khusus Driver.</p></div></div><div class="driver-pro-section"><div class="field"><label>ID Driver</label><input id="driverLoginCode" placeholder="GNC-000001"></div><div class="field"><label>PIN Driver</label><input id="driverLoginPin" type="password" inputmode="numeric" maxlength="12" placeholder="PIN dari Admin"></div><button class="driver-pro-submit" onclick="driverLogin()">Masuk Dashboard Driver</button></div>`);
+  showModal(`<div class="driver-pro-hero"><div class="driver-pro-avatar">🛵</div><div><h2>Area Mitra Driver GONCE</h2><p>Masuk untuk membuka halaman khusus Driver.</p></div></div><div class="driver-pro-section"><div class="field"><label>Nomor WhatsApp</label><input id="driverLoginCode" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx (nomor saat daftar)"></div><div class="field"><label>PIN Driver</label><input id="driverLoginPin" type="password" inputmode="numeric" maxlength="12" placeholder="PIN dari Admin"></div><button class="driver-pro-submit" onclick="driverLogin()">Masuk Dashboard Driver</button></div>`);
  };
  // Form ini mengikuti field dan fasilitas Admin > Kelola Toko > Tambah/Edit Toko.
  window.openFoodPartnerRegistration=function(){
@@ -8980,7 +9068,17 @@ window.addEventListener('pageshow',updateDriverServiceLabel);
  window.renderFoodPartnerDashboard=function(){const s=window.gonceFoodPartnerSession;if(!s?.profile)return window.openFoodPartnerLogin();const d=s.profile;
   const posterHtml=(d.food_poster_urls||[]).map((u,i)=>`<div style="position:relative"><img src="${esc(u)}" style="width:100%;border-radius:10px"><button class="danger" type="button" onclick="removePartnerPoster(${i})">Hapus</button></div>`).join('');
   driverPortalBase('Dashboard Mitra Food','Kelola profil, banner, dan poster menu toko Anda',`
-   <div class="dp-card"><div class="dp-profile"><div class="dp-avatar">🍽️</div><div style="flex:1"><div class="dp-name">${esc(d.store_name||'Lengkapi Data Toko')}</div><div class="dp-muted">${esc(d.applicant_name||'Mitra Food')}</div><span class="dp-status">● MITRA DISETUJUI</span></div></div><p class="dp-muted">Nomor WhatsApp akun: ${esc(d.phone||s.phone)}</p></div>
+   <div class="dp-card" style="padding:16px;border-radius:18px;background:linear-gradient(135deg,#c41e1e 0%,#e11d2e 55%,#b91c1c 100%);color:#fff;border:1px solid #9f1239;box-shadow:0 8px 22px rgba(185,28,28,.28)">
+    <div class="dp-profile" style="align-items:center">
+     <div class="dp-avatar" style="background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);color:#fff">🍽️</div>
+     <div style="flex:1;min-width:0">
+      <div class="dp-name" style="color:#fff;margin:0">${esc(d.store_name||'Lengkapi Data Toko')}</div>
+      <div style="color:rgba(255,255,255,.9);font-size:13px;margin-top:2px">${esc(d.applicant_name||'Mitra Food')}</div>
+      <span class="dp-status" style="margin-top:8px;display:inline-flex;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35)">● MITRA DISETUJUI</span>
+     </div>
+    </div>
+    <p style="margin:12px 0 0;color:rgba(255,255,255,.92);font-size:13px">Nomor WhatsApp akun: <b style="color:#fff">${esc(d.phone||s.phone)}</b></p>
+   </div>
    <div class="dp-card"><h3 class="dp-section-title">Lengkapi / Edit Informasi Toko</h3>
     <div class="field"><label>Nama Pemilik Toko</label><input id="partnerOwner" value="${esc(d.owner_name||d.applicant_name||'')}" maxlength="120"></div>
     <div class="field"><label>Nama Toko</label><input id="partnerStoreName" value="${esc(d.store_name||'')}" maxlength="140" placeholder="Nama toko"></div>
@@ -8993,7 +9091,13 @@ window.addEventListener('pageshow',updateDriverServiceLabel);
     <div class="field"><label>Banner Mitra Food (rasio 2:1)</label><input id="partnerBanner" type="file" accept="image/*">${d.food_banner_url?`<img src="${esc(d.food_banner_url)}" style="width:100%;max-width:320px;aspect-ratio:2/1;object-fit:cover">`:''}</div>
     <div class="field"><label>Poster / Daftar Menu (maksimal 10 gambar)</label><input id="partnerPosters" type="file" accept="image/*" multiple><small class="muted">Memilih poster baru akan mengganti seluruh poster yang tersimpan.</small><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px">${posterHtml}</div></div>
     <button class="dp-btn" onclick="saveFoodPartnerProfile()">Simpan Perubahan Toko</button>
-   </div><div class="dp-row"><button class="dp-btn alt" onclick="foodPartnerLogout()">Keluar Akun</button></div>`);
+   </div>
+   <div class="dp-card" style="padding:14px 16px">
+    <h3 class="dp-section-title" style="margin:0 0 6px;font-size:14px">Keamanan Akun</h3>
+    <p class="dp-muted" style="margin:0 0 10px">Ubah PIN Mitra Food Anda sendiri. PIN baru 6–12 digit angka.</p>
+    <button type="button" class="dp-btn" style="width:100%;background:#0f172a;color:#fff;border:1px solid #0f172a" onclick="openFoodPartnerChangePinModal()">Ubah PIN Mitra Food</button>
+   </div>
+   <div class="dp-row"><button class="dp-btn alt" onclick="foodPartnerLogout()">Keluar Akun</button></div>`);
   setTimeout(()=>{if(typeof initStoreMap==='function')initStoreMap(d.latitude??null,d.longitude??null);},350);
  };
  window.saveFoodPartnerProfile=async function(){const s=window.gonceFoodPartnerSession;if(!s)return;const v=id=>$(id)?.value.trim()||'';try{

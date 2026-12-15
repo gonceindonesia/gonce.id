@@ -10042,7 +10042,7 @@ function updateFoodPosterSlideState() {
       } else {
         syncDriverPresenceToCloud(true, la, lo).catch(() => {});
       }
-    }, 25000);
+    }, 120000);
   }
 
   async function resumeDriverOnlineTracking() {
@@ -10182,7 +10182,7 @@ function updateFoodPosterSlideState() {
 
   setInterval(() => {
     if (document.getElementById("adminLiveDriversGrid")) refreshAdminLiveDrivers();
-  }, 8000);
+  }, 60000);
 })();
 </script>
 

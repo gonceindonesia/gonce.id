@@ -4541,7 +4541,7 @@ async function loadAdminData(){
  const result=await loadData();
  if(!result.ok) return result;
  if(db){
-  const r=await db.from("orders").select("*").order("created_at",{ascending:false}).limit(100);
+  const r=await db.from("orders").select("*").order("created_at",{ascending:false}).limit(20);
   if(r.error) return {ok:false,error:r.error};
   orders=r.data||[];
  } else {

@@ -10763,5 +10763,52 @@ function updateFoodPosterSlideState() {
     }
   }, 10000);
 })();
-</script>
+</script><!-- PATCH: MATIIN LIST NAMA DRIVER DI HALAMAN PENGGUNA -->
+<style>
+  #driverList, #nearbyDrivers, #driverListContainer,
+  .driver-list, .nearby-driver-list, #adminDriverSortedList {
+    display: none !important;
+  }
+</style>
+<script>
+(function(){
+  // 1. Hapus cache hantu Dadang dkk
+  try{
+    localStorage.removeItem("gonce_known_drivers_v1");
+    localStorage.removeItem("gonce_drivers_cache");
+  }catch(_){}
+
+  // 2. Matiin fungsi yang narik list driver
+  window.fetchAllDriverPresences = async function(){ return []; };
+  window.refreshAdminLiveDrivers = function(){};
+  window.renderAdminDriverMapsTab = function(){};
+
+  // 3. Matiin heartbeat driver (yang nguras kuota tiap 10 detik)
+  // Kalau Bosku buka halaman Driver, dia gak akan ngirim "online" terus-terusan lagi
+  const _setInterval = window.setInterval;
+  window.setInterval = function(fn, ms){
+    try{
+      const s = String(fn);
+      if(s.includes("heartbeat") || s.includes("presence") || s.includes("refreshAdminLiveDrivers")){
+        return 0;
+      }
+    }catch(_){}
+    return _setInterval(fn, ms);
+  };
+
+  // 4. Sembunyiin elemen list yang udah ke-render
+  function hideDriverList(){
+    document.querySelectorAll("#driverList, #nearbyDrivers, .driver-list").forEach(el => el.style.display = "none");
+    // Hapus card yang ada nama Dadang
+    document.querySelectorAll("*").forEach(el => {
+      if(el.children.length === 0 && el.textContent && el.textContent.includes("Dadang")){
+        const card = el.closest("div");
+        if(card) card.style.display = "none";
+      }
+    });
+  }
+  setInterval(hideDriverList, 1000);
+  document.addEventListener("DOMContentLoaded", hideDriverList);
+})();
+                                                                               </script>
 </body></html>

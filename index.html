@@ -10810,5 +10810,19 @@ function updateFoodPosterSlideState() {
   setInterval(hideDriverList, 1000);
   document.addEventListener("DOMContentLoaded", hideDriverList);
 })();
+                                                                               </script><script>
+(function(){
+  function hideAdminDriver(){
+    const sec = document.getElementById("adminDriverMapsDedicatedSection");
+    if(sec) sec.style.display = "none";
+    const list = document.getElementById("adminDriverSortedList");
+    if(list) list.style.display = "none";
+    const summary = document.getElementById("adminMapsDriverSummary");
+    if(summary) summary.textContent = "Fitur Peta Driver dimatikan untuk hemat kuota.";
+  }
+  // Jalanin terus karena Admin ngerender ulang
+  setInterval(hideAdminDriver, 500);
+  document.addEventListener("DOMContentLoaded", hideAdminDriver);
+})();
                                                                                </script>
 </body></html>

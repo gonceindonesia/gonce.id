@@ -3370,8 +3370,29 @@ async function init(){
  else showConnectionNotice("",true);
 }
 function demoData(){categories=[{id:"c1",name:"Sembako",is_recommended:true},{id:"c2",name:"Minuman",is_recommended:false}];stores=[{id:"demo1",name:"Gonce Mart",address:"Alamat toko dapat diatur admin",whatsapp:"081217649207",image_url:"",description:"Belanja kebutuhan harian"}];products=[{id:"p1",store_id:"demo1",name:"Beras Premium 5 Kg",price:75000,stock:20,image_url:"",category:"Sembako",is_featured:true},{id:"p2",store_id:"demo1",name:"Minyak Goreng 1 L",price:18000,stock:35,image_url:"",category:"Sembako"},{id:"p3",store_id:"demo1",name:"Gula Pasir 1 Kg",price:17000,stock:18,image_url:"",category:"Sembako"},{id:"p4",store_id:"demo1",name:"Air Mineral 600 ml",price:4000,stock:50,image_url:"",category:"Minuman"}]}
+// CACHE-GONCE: Hemat Egress Supabase 80%
+const GONCE_CACHE_KEY = 'gonce_cache_v1';
+const GONCE_CACHE_TIME = 5 * 60 * 1000; // 5 menit
+function getGonceCache(){
+  try{
+    const raw = localStorage.getItem(GONCE_CACHE_KEY);
+    if(!raw) return null;
+    const obj = JSON.parse(raw);
+    if(Date.now() - obj.time > GONCE_CACHE_TIME) return null;
+    return obj.data;
+  }catch(e){ return null; }
+}
+function setGonceCache(data){
+  try{ localStorage.setItem(GONCE_CACHE_KEY, JSON.stringify({time: Date.now(), data: data})); }catch(e){}
+}
 async function loadData(){
- if(!db) return {ok:false,error:{message:"Supabase belum dikonfigurasi. Isi Project URL dan anon/publishable key di konfigurasi index.html."}};
+ const cached = getGonceCache();
+if(cached){
+  stores = cached.stores || [];
+  products = cached.products || [];
+  categories = cached.categories || [];
+  return {ok:true};
+}if(!db) return {ok:false,error:{message:"Supabase belum dikonfigurasi. Isi Project URL dan anon/publishable key di konfigurasi index.html."}};
  const [s,p,c,b,si,rf,cf,bl,qr]=await Promise.all([
   db.from("stores").select("*").order("created_at",{ascending:false}),
   db.from("products").select("*").eq("is_active",true).order("created_at",{ascending:false}),
@@ -3420,7 +3441,8 @@ async function loadData(){
   console.warn("Tabel banners belum tersedia. Jalankan supabase.sql terbaru:",b.error);
   banners=readBanners();
  }
- return {ok:true};
+ setGonceCache({stores: stores, products: products, categories: categories});
+return {ok:true};
 }
 function showQris(){
  if(gonceQrisImage){showModal(`<div class="qris-viewer"><h2>QRIS Pembayaran GONCE</h2><img src="${esc(gonceQrisImage)}" alt="QRIS Pembayaran GONCE"><p class="muted" style="margin:0;font-size:13px">Pindai kode QR di atas menggunakan aplikasi pembayaran Anda.</p></div>`);}

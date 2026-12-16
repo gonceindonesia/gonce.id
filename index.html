@@ -3800,15 +3800,30 @@ async function reverseGeoLabel(lat,lon){
  try{const d=await nominatimJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=18&addressdetails=1`);return d.display_name||'';}catch(e){return '';}
 }
 let rideMaps={pickup:null,destination:null},rideMarkers={pickup:null,destination:null};
-function initRideMaps(){
- if(!window.L){["pickup","destination"].forEach(k=>{const el=document.getElementById(k==="pickup"?"ridePickupStatus":"rideDestinationStatus");if(el)el.textContent="Peta gagal dimuat. Periksa koneksi internet lalu muat ulang.";});return;}
- ["pickup","destination"].forEach(which=>{
-  const id=which==="pickup"?"ridePickupMap":"rideDestinationMap";const node=document.getElementById(id);if(!node||rideMaps[which])return;
-  const map=L.map(id).setView([-7.1502,111.8818],11);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
-  map.on("click",e=>setRidePoint(which,{lat:e.latlng.lat,lon:e.latlng.lng,accuracy:null}));
-  rideMaps[which]=map;setTimeout(()=>map.invalidateSize(),100);
- });
+async function initRideMaps(){
+  if(!window.L){
+    try{ await window.gonceEnsureGoogleMapsForAdmin(); }catch(e){}
+  }
+  if(!window.L){
+    try{
+      if(!document.querySelector('link[href*="leaflet.css"]')){
+        const l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l);
+      }
+      if(!window.L){
+        await new Promise((res,rej)=>{
+          const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);
+        });
+      }
+    }catch(e){}
+  }
+  if(!window.L){["pickup","destination"].forEach(k=>{const el=document.getElementById(k==="pickup"?"ridePickupStatus":"rideDestinationStatus");if(el)el.textContent="Peta gagal dimuat. Periksa koneksi internet lalu muat ulang.";});return;}
+  ["pickup","destination"].forEach(which=>{
+   const id=which==="pickup"?"ridePickupMap":"rideDestinationMap";const node=document.getElementById(id);if(!node||rideMaps[which])return;
+   const map=L.map(id).setView([-7.1502,111.8818],11);
+   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+   map.on("click",e=>setRidePoint(which,{lat:e.latlng.lat,lon:e.latlng.lng,accuracy:null}));
+   rideMaps[which]=map;setTimeout(()=>map.invalidateSize(),100);
+  });
 }
 async function setRidePoint(which,point){
  if(which==="pickup")ridePickupPoint=point;else rideDestinationPoint=point;

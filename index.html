@@ -9237,7 +9237,7 @@ window.saveGoogleMapsSettings=async function(){
 };window.testGoogleMapsConnection=async function(){
   const key=String(document.getElementById('gonceGoogleMapsApiKey')?.value||window.gonceGoogleMapsKey||'').trim();
   const status=document.getElementById('gonceMapsTestStatus');if(status)status.textContent='Menguji koneksi…';
-  try{await window.gonceEnsureGoogleMapsForAdmin();if(status)status.textContent='Terhubung: Google Maps JavaScript API berhasil dimuat.';}
+  try{const ok=await window.gonceEnsureGoogleMapsForAdmin();if(status)status.textContent=ok?'Terhubung: Google Maps JavaScript API berhasil dimuat.':'Koneksi gagal. Cek API Key, Billing, dan restrict domain.';}
   catch(e){if(status)status.textContent=e.message||'Koneksi gagal.';}
  };
  window.renderGoogleMapsSettings=async function(){

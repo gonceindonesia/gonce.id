@@ -1,6 +1,18 @@
 <!doctype html>
 <html lang="id">
 <head>
+<script>
+// HEMAT EGRESS: Paksa interval yang terlalu cepet jadi 5 menit
+(function(){
+  const _si = window.setInterval;
+  window.setInterval = function(fn, ms){
+    if(typeof ms === 'number' && ms < 60000){
+      return _si(fn, 300000);
+    }
+    return _si(fn, ms);
+  };
+})();
+</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gonce — Belanja Online</title>
 <meta name="theme-color" content="#079408">
@@ -3372,7 +3384,7 @@ async function init(){
 function demoData(){categories=[{id:"c1",name:"Sembako",is_recommended:true},{id:"c2",name:"Minuman",is_recommended:false}];stores=[{id:"demo1",name:"Gonce Mart",address:"Alamat toko dapat diatur admin",whatsapp:"081217649207",image_url:"",description:"Belanja kebutuhan harian"}];products=[{id:"p1",store_id:"demo1",name:"Beras Premium 5 Kg",price:75000,stock:20,image_url:"",category:"Sembako",is_featured:true},{id:"p2",store_id:"demo1",name:"Minyak Goreng 1 L",price:18000,stock:35,image_url:"",category:"Sembako"},{id:"p3",store_id:"demo1",name:"Gula Pasir 1 Kg",price:17000,stock:18,image_url:"",category:"Sembako"},{id:"p4",store_id:"demo1",name:"Air Mineral 600 ml",price:4000,stock:50,image_url:"",category:"Minuman"}]}
 // CACHE-GONCE: Hemat Egress Supabase 80%
 const GONCE_CACHE_KEY = 'gonce_cache_v1';
-const GONCE_CACHE_TIME = 5 * 60 * 1000; // 5 menit
+const GONCE_CACHE_TIME = 30 * 60 * 1000; // 30 menit
 function getGonceCache(){
   try{
     const raw = localStorage.getItem(GONCE_CACHE_KEY);

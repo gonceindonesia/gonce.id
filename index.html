@@ -9225,7 +9225,7 @@ window.saveGoogleMapsSettings=async function(){
  window.testGoogleMapsConnection=async function(){
   const key=String(document.getElementById('gonceGoogleMapsApiKey')?.value||window.gonceGoogleMapsKey||'').trim();
   const status=document.getElementById('gonceMapsTestStatus');if(status)status.textContent='Menguji koneksi…';
-  window.gonceEnsureGoogleMapsForAdmin()
+  try{await window.gonceEnsureGoogleMapsForAdmin();if(status)status.textContent='Terhubung: Google Maps JavaScript API berhasil dimuat.';}
   catch(e){if(status)status.textContent=e.message||'Koneksi gagal.';}
  };
  window.renderGoogleMapsSettings=async function(){

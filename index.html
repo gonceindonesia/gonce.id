@@ -9193,12 +9193,12 @@ window.addEventListener('pageshow',updateDriverServiceLabel);
   const {data,error}=await db.from('app_settings').select('value').eq('key',MAP_SETTING_KEY).maybeSingle();
   if(error){console.warn('Google Maps config:',error.message);return false;}
   window.gonceGoogleMapsKey=String(data?.value||'').trim();
-  if(window.gonceGoogleMapsKey){try{await window.gonceLoadGoogleMaps(window.gonceGoogleMapsKey);}catch(e){console.warn(e.message);}}
+  /* RINGAN-GITHUB: key hanya disimpan, Maps TIDAK di-load di beranda. */
   return !!window.gonceGoogleMapsKey;
  }
  window.gonceReloadGoogleMaps=loadMapsKey;
 
- window.saveGoogleMapsSettings=async function(){
+window.saveGoogleMapsSettings=async function(){
   const input=document.getElementById('gonceGoogleMapsApiKey');
   const key=String(input?.value||'').trim();
   if(!key)return alert('Masukkan Google Maps API Key terlebih dahulu.');
@@ -10761,7 +10761,7 @@ function updateFoodPosterSlideState() {
     if (sec && !sec.classList.contains("gonce-admin-hidden-tab")) {
       renderAdminDriverMapsTab();
     }
-  }, 10000);
+  }, 60000);
 })();
 </script><!-- PATCH: MATIIN LIST NAMA DRIVER DI HALAMAN PENGGUNA -->
 <style>

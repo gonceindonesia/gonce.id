@@ -9222,7 +9222,19 @@ window.saveGoogleMapsSettings=async function(){
   }catch(e){alert('API Key tersimpan, tetapi Google Maps belum berhasil dimuat: '+(e.message||e));}
   finally{if(btn){btn.disabled=false;btn.textContent='Simpan & Aktifkan Google Maps';}}
  };
- window.testGoogleMapsConnection=async function(){
+ window.renderAdminMapsPreview=async function(){
+  const box=document.getElementById('gonceAdminMapsPreview');
+  if(!box) return;
+  box.textContent='Memuat peta...';
+  const ok=await window.gonceEnsureGoogleMapsForAdmin();
+  if(!ok || !window.google?.maps){
+    box.textContent='Gagal memuat peta. Cek API Key, Billing, dan restrict domain di Google Cloud.';
+    return;
+  }
+  box.textContent='';
+  const map=new google.maps.Map(box,{center:{lat:-7.2575,lng:112.7521},zoom:13});
+  new google.maps.Marker({position:{lat:-7.2575,lng:112.7521},map:map,title:'Surabaya - GONCE.ID'});
+};window.testGoogleMapsConnection=async function(){
   const key=String(document.getElementById('gonceGoogleMapsApiKey')?.value||window.gonceGoogleMapsKey||'').trim();
   const status=document.getElementById('gonceMapsTestStatus');if(status)status.textContent='Menguji koneksi…';
   try{await window.gonceEnsureGoogleMapsForAdmin();if(status)status.textContent='Terhubung: Google Maps JavaScript API berhasil dimuat.';}

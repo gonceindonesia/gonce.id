@@ -9197,7 +9197,14 @@ window.addEventListener('pageshow',updateDriverServiceLabel);
   return !!window.gonceGoogleMapsKey;
  }
  window.gonceReloadGoogleMaps=loadMapsKey;
-
+window.gonceEnsureGoogleMapsForAdmin=async function(){
+if(window.google && window.google.maps) return true;
+if(!window.gonceGoogleMapsKey){ try{ await loadMapsKey(); }catch(e){} }
+var k=String(window.gonceGoogleMapsKey||'').trim();
+if(!k) return false;
+try{ await window.gonceLoadGoogleMaps(k); return true; }
+catch(e){ return false; }
+};
 window.saveGoogleMapsSettings=async function(){
   const input=document.getElementById('gonceGoogleMapsApiKey');
   const key=String(input?.value||'').trim();

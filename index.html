@@ -9216,7 +9216,7 @@ window.saveGoogleMapsSettings=async function(){
    const {error}=await db.from('app_settings').upsert({key:MAP_SETTING_KEY,value:key,updated_at:new Date().toISOString()},{onConflict:'key'});
    if(error)throw error;
    window.gonceGoogleMapsKey=key;mapsLoadPromise=null;window.gonceGoogleMapsReady=false;
-   await window.gonceLoadGoogleMaps(key);
+   await window.gonceEnsureGoogleMapsForAdmin();
    alert('Google Maps API Key tersimpan dan koneksi Google Maps berhasil dimuat. Peta pada semua halaman akan menggunakan Google Maps.');
    if(typeof window.renderGoogleMapsSettings==='function')await window.renderGoogleMapsSettings();
   }catch(e){alert('API Key tersimpan, tetapi Google Maps belum berhasil dimuat: '+(e.message||e));}

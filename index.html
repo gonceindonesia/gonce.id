@@ -10882,4 +10882,13 @@ function updateFoodPosterSlideState() {
   document.addEventListener("DOMContentLoaded", hideAdminDriver);
 })();
                                                                                </script>
+<script>
+// AUTO-HAPUS CACHE PAS ADMIN SIMPAN
+document.addEventListener('click', function(e){
+  const btn = e.target.closest('button');
+  if(btn && btn.textContent.includes('Simpan')){
+    try{ localStorage.removeItem('gonce_cache_v1'); }catch(err){}
+  }
+});
+</script>
 </body></html>

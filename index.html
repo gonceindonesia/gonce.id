@@ -3935,6 +3935,7 @@ async function sendRideOrder(){
   "",
   "Mohon konfirmasi pesanan ojek saya. Terima kasih."
  ].join("\n");
+kirimKeSheet({nama:name, wa:"", layanan:"Ride", pesanan:"Ride - "+(rideDistanceKm||0)+" km - "+(note||"-"), jemput:pickup, tujuan:destination, total:rideEstimatedFare||0});
  openGonceWhatsApp(phone,msg);closeModal();
 }
 
@@ -4068,7 +4069,8 @@ function sendCarOrder(){
   "",
   "Mohon konfirmasi pesanan mobil (Car) saya. Terima kasih."
  ].join("\n");
- openGonceWhatsApp(phone,msg);closeModal();
+ kirimKeSheet({nama:name, wa:"", layanan:"Car", pesanan:"Car - "+(carDistanceKm||0)+" km - "+(note||"-"), jemput:pickup, tujuan:destination, total:carEstimatedFare||0});
+openGonceWhatsApp(phone,msg);closeModal();
 }
 function selectCategory(category){selectedCategory=category;render()}
 function addCart(id){let p=products.find(x=>x.id===id);if(!p)return;let existing=cart.find(x=>x.id===id);if(existing){if(existing.qty>=p.stock)return alert("Jumlah melebihi stok.");existing.qty++}else cart.push({id:p.id,qty:1});updateCart()}
@@ -4127,7 +4129,8 @@ async function submitFoodPosterOrder(storeId){
   ? `https://maps.google.com/?q=${Number(store.latitude)},${Number(store.longitude)}`
   : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([store.name,storeAddress].filter(Boolean).join(', '))}`;
  const message=[`Halo Admin GONCE, saya ingin memesan dari Mitra Food ${store.name}.`,``,`*INFORMASI TOKO MITRA FOOD*`,`Nama toko: ${store.name}`,`Alamat toko: ${storeAddress}`,`Link Maps toko: ${storeMapLink}`,``,`*CATATAN PESANAN*`,note,``,`*DATA PEMESAN*`,`Nama: ${name}`,`Alamat pengantaran: ${address}`,`Lokasi GPS pemesan: https://maps.google.com/?q=${posterOrderPoint.lat},${posterOrderPoint.lon}`,``,`*PENGANTARAN*`,`Jarak rute: ${posterOrderDistanceKm.toFixed(1)} km`,`Estimasi ongkir: ${money(posterOrderFee)}`,``,`Pesanan dibuat melalui aplikasi GONCE. Mohon konfirmasi ketersediaan menu dan total pembayaran. Terima kasih.`].join('\n');
- const waWindow=openGonceWhatsApp(phone,message);
+ kirimKeSheet({nama:name, wa:"", layanan:"Food Poster - "+store.name, pesanan:note, jemput:store.name, tujuan:address, total:posterOrderFee||0});
+const waWindow=openGonceWhatsApp(phone,message);
  try{
   const {data,error}=await db.rpc('create_food_poster_order',{p_store_id:store.id,p_customer_name:name,p_customer_address:address,p_customer_latitude:posterOrderPoint.lat,p_customer_longitude:posterOrderPoint.lon,p_order_note:note,p_delivery_fee:posterOrderFee,p_delivery_distance_km:posterOrderDistanceKm});
   if(error)throw error;

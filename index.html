@@ -4227,6 +4227,7 @@ let msg=[
   "Mohon konfirmasi pesanan saya. Terima kasih."
 ].join("\n");
 let phone=String(window.gonceFoodOrderWhatsapp||'').replace(/\D/g,"").replace(/^0/,"62");
+kirimKeSheet({nama:name, wa:"", layanan:"Food - "+store.name, pesanan:orderLines, jemput:store.name, tujuan:address, total:subtotal+deliveryFee});
 cart=[];closeModal();render();
 openGonceWhatsApp(phone,msg);
 }
@@ -5803,7 +5804,8 @@ async function confirmGonsenRequest(){
   `Estimasi Tarif: ${money(est)}`,
   note?`Catatan: ${note}`:""
  ].filter(Boolean).join("\n");
- closeModal();
+ kirimKeSheet({nama:sender, wa:wa, layanan:"Gonsen", pesanan:item||"Gonsen", jemput:pickup, tujuan:dest, total:est});
+closeModal();
  openGonceWhatsApp(waNumber,text);
 }
 function setAdminTab(tabKey){
@@ -10902,5 +10904,13 @@ document.addEventListener('click', function(e){
     try{ localStorage.removeItem('gonce_cache_v1'); }catch(err){}
   }
 });
+</script>
+<script>
+const GONCE_SHEET_URL = "https://script.google.com/macros/s/AKfycbzgRRthsAlyc6eHSAVCr4sHOx3htV6VH0w3SeYCb_zQYewINajWpRt0RVclxI4r8s6-/exec";
+function kirimKeSheet(data){
+  try{
+    fetch(GONCE_SHEET_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(data)});
+  }catch(e){}
+}
 </script>
 </body></html>

@@ -3237,7 +3237,7 @@ main.wrap {
 <script>
 // GONCE.ID — GOOGLE APPS SCRIPT + GOOGLE SHEETS
 // Ganti URL di bawah setelah Web App Apps Script selesai di-deploy.
-const GAS_WEB_APP_URL = "TEMPEL_URL_WEB_APP_APPS_SCRIPT_DI_SINI";
+const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxOkT9eGAoT0m4_798sEJ1_QVhK_Utm2ZCAOtopTsw4knAMa2v5l7o-hptLHNBYQ51F1g/exec";
 const BANNER_KEY="bariklana_banners_v2";
 let db=null,stores=[],products=[],orders=[],cart=[],categories=[],selectedCategory="",selectedStoreId="",homeMode="all",foodFlow=false,activeAdminTab="dashboard",adminProductStoreFilter="all";
 let banners=[];
@@ -3384,7 +3384,7 @@ async function init(){
 }
 function demoData(){categories=[{id:"c1",name:"Sembako",is_recommended:true},{id:"c2",name:"Minuman",is_recommended:false}];stores=[{id:"demo1",name:"Gonce Mart",address:"Alamat toko dapat diatur admin",whatsapp:"081217649207",image_url:"",description:"Belanja kebutuhan harian"}];products=[{id:"p1",store_id:"demo1",name:"Beras Premium 5 Kg",price:75000,stock:20,image_url:"",category:"Sembako",is_featured:true},{id:"p2",store_id:"demo1",name:"Minyak Goreng 1 L",price:18000,stock:35,image_url:"",category:"Sembako"},{id:"p3",store_id:"demo1",name:"Gula Pasir 1 Kg",price:17000,stock:18,image_url:"",category:"Sembako"},{id:"p4",store_id:"demo1",name:"Air Mineral 600 ml",price:4000,stock:50,image_url:"",category:"Minuman"}]}
 // CACHE-GONCE: Mengurangi pembacaan Google Sheets
-const GONCE_CACHE_KEY = 'gonce_cache_gas_v1';
+gonce_cache_gas_v1 -> gonce_cache_gas_v2
 const GONCE_CACHE_TIME = 30 * 60 * 1000; // 30 menit
 function getGonceCache(){
   try{

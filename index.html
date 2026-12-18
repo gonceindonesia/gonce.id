@@ -7937,33 +7937,24 @@ async function openGonfoodFresh(){
       <button type="button" onclick="submitGonceAdminLogin()">Masuk Panel Admin</button>
     `);
   }
-  async function submitGonceAdminLogin(){
-    if(typeof db === "undefined" || !db || !db.auth) return alert("Supabase belum terhubung.");
-    const email=String(document.getElementById("gonceAdminEmail")?.value||"").trim();
-    const password=String(document.getElementById("gonceAdminPassword")?.value||"");
-    if(!email || !password) return alert("Masukkan email dan kata sandi Admin.");
-    try{
-      const {data,error}=await db.auth.signInWithPassword({email,password});
-      if(error) throw error;
-      currentAuthUser=data?.user||null;
-      await refreshSupabaseAuthSession();
-      if(currentUserProfile?.role !== "admin"){
-        await db.auth.signOut();
-        currentAuthUser=null;currentUserProfile=null;syncAuthStateToUi();
-        return openAdminLoginModal("Akun ini bukan Admin GONCE. Gunakan akun yang memiliki role admin.");
-      }
-      closeModal();
-      if(typeof _origShowAdminAuth === "function") return _origShowAdminAuth.apply(window, []);
-    }catch(e){openAdminLoginModal("Login Admin gagal: "+(e.message||String(e)));}
+async function submitGonceAdminLogin(){
+  const email=String(document.getElementById("gonceAdminEmail")?.value||"").trim();
+  const password=String(document.getElementById("gonceAdminPassword")?.value||"");
+  if(!email || !password) return alert("Masukkan email dan kata sandi Admin.");
+  if(email==="admin@gonceid.com" && password==="admin070991"){
+    localStorage.setItem('gonce_admin_login','1');
+    closeModal();
+    if(typeof _origShowAdminAuth === "function") return _origShowAdminAuth.apply(window, []);
+    return;
   }
+  return openAdminLoginModal("Email / Kata Sandi Admin salah.");
+}
   window.showAdmin = async function(){
-    await refreshSupabaseAuthSession();
-    if(!currentAuthUser || currentUserProfile?.role !== "admin"){
-      openAdminLoginModal(!currentAuthUser ? "Silakan masuk dengan akun Admin GONCE." : "Akun yang sedang aktif bukan akun Admin.");
-      return;
-    }
-    if(typeof _origShowAdminAuth === "function") return _origShowAdminAuth.apply(this, arguments);
-  };
+  if(localStorage.getItem('gonce_admin_login')!=='1'){
+    return openAdminLoginModal("Silakan masuk sebagai Admin.");
+  }
+  if(typeof _origShowAdminAuth === "function") return _origShowAdminAuth.apply(window, []);
+};
 
   window.openAuthModal = openAuthModal;
   window.submitGonceAdminLogin = submitGonceAdminLogin;

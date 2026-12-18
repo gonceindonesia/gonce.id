@@ -4335,9 +4335,19 @@ async function renderAdminPage(){
   <button type="button" class="gonce-admin-tab ${activeAdminTab==='tarif'?'is-active':''}" data-admin-tab="tarif" onclick="setAdminTab('tarif')">Tarif Ride &amp; Car</button>
   <button type="button" class="gonce-admin-tab ${activeAdminTab==='katalog'?'is-active':''}" data-admin-tab="katalog" onclick="setAdminTab('katalog')">Mitra Food, Poster &amp; Banner</button>
   <button type="button" class="gonce-admin-tab ${activeAdminTab==='pesanan'?'is-active':''}" data-admin-tab="pesanan" onclick="setAdminTab('pesanan')">Pesanan &amp; Sistem</button>
-  <button type="button" class="gonce-admin-tab ${activeAdminTab==='maps-driver'?'is-active':''}" data-admin-tab="maps-driver" onclick="setAdminTab('maps-driver')">Peta Driver</button>
+ <button type="button" class="gonce-admin-tab ${activeAdminTab==='maps'?'is-active':''}" data-admin-tab="maps" onclick="setAdminTab('maps')">Google Maps</button>
+ <button type="button" class="gonce-admin-tab ${activeAdminTab==='maps-driver'?'is-active':''}" data-admin-tab="maps-driver" onclick="setAdminTab('maps-driver')">Peta Driver</button>
  </nav>
-
+<section class="section" data-admin-group="maps">
+<div class="adminhead"><div><h2>🗺️ Google Maps</h2><p class="muted">Masukkan API Key Google Maps untuk peta Admin & preview.</p></div></div>
+<label style="display:block;font-size:13px;margin-bottom:6px">Google Maps API Key</label>
+<input id="gonceMapsKeyInput" type="text" placeholder="AIza..." value="" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ddd;margin-bottom:10px" />
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button type="button" class="gonce-btn-primary" onclick="saveGoogleMapsSettings()">Simpan & Aktifkan Google Maps</button>
+<button type="button" onclick="testGoogleMapsKey()">Test Key</button>
+</div>
+<div id="gonceMapsKeyStatus" style="margin-top:10px;font-size:13px"></div>
+</section>
  <section class="section" data-admin-group="pesanan">
   <div class="adminhead">
    <div><h2>Dashboard Ringkasan</h2><span class="muted">Pantau Mitra Food, poster toko, pesanan &amp; antrean TopUp</span></div>

@@ -9303,10 +9303,11 @@ window.saveGoogleMapsSettings=async function(){
    <span class="muted" style="align-self:center;font-size:12px">AUTO: peta langsung dimuat otomatis</span>
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="secondary" onclick="renderAdminMapsPreview()">Tampilkan Peta Preview</button></div>
 <div id="gonceAdminMapsPreview" style="width:100%;height:320px;margin-top:10px;border-radius:12px;background:#eee;display:flex;align-items:center;justify-content:center;color:#666">Peta preview belum ditampilkan. Pencet tombol di atas.</div><p id="gonceMapsTestStatus" class="notice" aria-live="polite">${window.gonceGoogleMapsReady?'Google Maps sudah aktif pada perangkat ini.':window.gonceGoogleMapsKey?'API Key tersimpan. peta dimuat otomatis. : 'API Key belum diatur.'}</p>
-   <p id="gonceMapsTestStatus" class="notice" aria-live="polite">API Key tersimpan. peta dimuat otomatis..</p><div class="notice"><b>API Google Cloud yang perlu diaktifkan:</b><br>Maps JavaScript API, Places API (New atau Places API sesuai project), dan Geocoding API. Untuk perhitungan rute/ETA jalan, aktifkan Routes API. Pastikan Billing aktif.</div>
+   <p id="gonceMapsTestStatus" class="notice" aria-live="polite">API Key tersimpan. peta dimuat otomatis.</p><div class="notice"><b>API Google Cloud yang perlu diaktifkan:</b><br>Maps JavaScript API, Places API (New atau Places API sesuai project), dan Geocoding API. Untuk perhitungan rute/ETA jalan, aktifkan Routes API. Pastikan Billing aktif.</div>
    <div class="notice"><b>Keamanan penting:</b> API Key untuk peta browser memang dapat terlihat oleh pengunjung. Batasi Application restrictions ke HTTP referrers (website GONCE.ID dan domain GitHub Pages yang digunakan), lalu batasi API restrictions hanya ke API Google Maps yang diperlukan. Jangan gunakan Service Account key atau Supabase Service Role Key di sini.</div>
    <p class="muted">Penyimpanan menggunakan baris <code>app_settings</code> dengan key <code>google_maps_api_key</code>; tidak memerlukan tabel baru jika tabel app_settings yang digunakan aplikasi saat ini tetap tersedia.</p>
   </div>`;
+  setTimeout(()=>{ window.renderAdminMapsPreview(); }, 300);
  };
 
  // Admin menu: append a dedicated Maps settings tab without disturbing existing tabs.

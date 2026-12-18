@@ -9257,7 +9257,7 @@ window.gonceEnsureGoogleMapsForAdmin=async function(){
   catch(e){ return false; }
 };
 window.saveGoogleMapsSettings=async function(){
-  const input=document.getElementById('gonceGoogleMapsApiKey');
+  const input=(document.getElementById('gonceMapsKeyInput') || document.getElementById('gonceGoogleMapsApiKey'));
   const key=String(input?.value||'').trim();
   if(!key) return alert('Masukkan Google Maps API Key terlebih dahulu.');
   localStorage.setItem('google_maps_api_key', key);

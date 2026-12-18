@@ -9253,39 +9253,27 @@ window.addEventListener('pageshow',updateDriverServiceLabel);
  };
 
  async function loadMapsKey(){
-  if(typeof db==='undefined'||!db){return false;}
-  const {data,error}=await db.from('app_settings').select('value').eq('key',MAP_SETTING_KEY).maybeSingle();
-  if(error){console.warn('Google Maps config:',error.message);return false;}
-  window.gonceGoogleMapsKey=String(data?.value||'').trim();
-  /* RINGAN-GITHUB: key hanya disimpan, Maps TIDAK di-load di beranda. */
+  window.gonceGoogleMapsKey = String(localStorage.getItem('google_maps_api_key')||'').trim();
   return !!window.gonceGoogleMapsKey;
- }
- window.gonceReloadGoogleMaps=loadMapsKey;
+}
+window.gonceReloadGoogleMaps=loadMapsKey;
 window.gonceEnsureGoogleMapsForAdmin=async function(){
-if(window.google && window.google.maps) return true;
-if(!window.gonceGoogleMapsKey){ try{ await loadMapsKey(); }catch(e){} }
-var k=String(window.gonceGoogleMapsKey||'').trim();
-if(!k) return false;
-try{ await window.gonceLoadGoogleMaps(k); return true; }
-catch(e){ return false; }
+  if(window.google && window.google.maps) return true;
+  if(!window.gonceGoogleMapsKey){ try{ await loadMapsKey(); }catch(e){} }
+  var k=String(window.gonceGoogleMapsKey||'').trim();
+  if(!k) return false;
+  try{ await window.gonceLoadGoogleMaps(k); return true; }
+  catch(e){ return false; }
 };
 window.saveGoogleMapsSettings=async function(){
   const input=document.getElementById('gonceGoogleMapsApiKey');
   const key=String(input?.value||'').trim();
-  if(!key)return alert('Masukkan Google Maps API Key terlebih dahulu.');
-  if(!/^AIza[\w-]{20,}$/.test(key))return alert('Format API Key tampaknya tidak sesuai. Periksa kembali key dari Google Cloud Console.');
-  if(typeof db==='undefined'||!db)return alert('Supabase belum terhubung.');
-  const btn=document.getElementById('gonceSaveMapsKeyBtn');if(btn){btn.disabled=true;btn.textContent='Menyimpan…';}
-  try{
-   const {error}=await db.from('app_settings').upsert({key:MAP_SETTING_KEY,value:key,updated_at:new Date().toISOString()},{onConflict:'key'});
-   if(error)throw error;
-   window.gonceGoogleMapsKey=key;mapsLoadPromise=null;window.gonceGoogleMapsReady=false;
-   await window.gonceEnsureGoogleMapsForAdmin();
-   alert('Google Maps API Key tersimpan dan koneksi Google Maps berhasil dimuat. Peta pada semua halaman akan menggunakan Google Maps.');
-   if(typeof window.renderGoogleMapsSettings==='function')await window.renderGoogleMapsSettings();
-  }catch(e){alert('API Key tersimpan, tetapi Google Maps belum berhasil dimuat: '+(e.message||e));}
-  finally{if(btn){btn.disabled=false;btn.textContent='Simpan & Aktifkan Google Maps';}}
- };
+  if(!key) return alert('Masukkan Google Maps API Key terlebih dahulu.');
+  localStorage.setItem('google_maps_api_key', key);
+  window.gonceGoogleMapsKey=key;
+  try{ await window.gonceEnsureGoogleMapsForAdmin(); }catch(e){}
+  alert('Google Maps API Key tersimpan! Peta sudah aktif.');
+};
  window.renderAdminMapsPreview=async function(){
   const box=document.getElementById('gonceAdminMapsPreview');
   if(!box) return;

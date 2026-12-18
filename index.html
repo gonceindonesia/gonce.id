@@ -16,7 +16,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gonce — Belanja Online</title>
 <meta name="theme-color" content="#079408">
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 function openDriverModal(){
  const baseFare=money(rideFareSettings?.base_fare||5000);
@@ -3235,9 +3235,12 @@ main.wrap {
 <div id="cartFloat" class="cartbar hidden"><span><b id="floatCount">0</b> barang · <b id="floatTotal">Rp0</b></span><button onclick="openCart()">Lihat Keranjang</button></div>
 <div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()"><div class="dialog"><button class="close" onclick="closeModal()">✕</button><div id="modalContent"></div></div></div>
 <script>
-// GONCE.ID — GOOGLE APPS SCRIPT + GOOGLE SHEETS
-// Ganti URL di bawah setelah Web App Apps Script selesai di-deploy.
-const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxOkT9eGAoT0m4_798sEJ1_QVhK_Utm2ZCAOtopTsw4knAMa2v5l7o-hptLHNBYQ51F1g/exec";
+// KONFIGURASI SUPABASE: isi satu kali sebelum upload ke GitHub Pages.
+// Panel Admin tanpa Supabase Authentication. Jangan gunakan service_role key.
+// Ambil Project URL dan anon/publishable key dari Supabase > Settings > API.
+// JANGAN gunakan service_role key di aplikasi frontend.
+const SUPABASE_URL="https://giancihvygehmoqltrvd.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_DZbMA1-vmR2ls_k-KB7Utg_Kso1j8rQ";
 const BANNER_KEY="bariklana_banners_v2";
 let db=null,stores=[],products=[],orders=[],cart=[],categories=[],selectedCategory="",selectedStoreId="",homeMode="all",foodFlow=false,activeAdminTab="dashboard",adminProductStoreFilter="all";
 let banners=[];
@@ -3255,56 +3258,52 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const img=(url)=>url||"";
 const readBanners=()=>{try{return JSON.parse(localStorage.getItem(BANNER_KEY)||"[]")}catch{return[]}};
 const saveBanners=()=>localStorage.setItem(BANNER_KEY,JSON.stringify(banners));
-function configured(){return /^https:\/\/script\.google\.com\/macros\/s\//.test(String(GAS_WEB_APP_URL||"")) && !GAS_WEB_APP_URL.includes("TEMPEL_")}
-function showConnectionNotice(message,ok=false){const el=document.getElementById("connectionNotice");if(!el)return;if(ok){el.classList.add("hidden");el.textContent="";return;}el.classList.remove("hidden");el.innerHTML=`<b>Koneksi database belum berhasil.</b><br>${esc(message||"Periksa URL Google Apps Script Web App.")}<br><button type="button" class="secondary" style="margin-top:8px" onclick="retryGoogleAppsScriptConnection()">Coba Hubungkan Lagi</button>`;}
-function gasToken(){try{return localStorage.getItem('gonce_gas_token')||''}catch(e){return ''}}
-async function gasRequest(payload){
- if(!configured())throw new Error('URL Web App Google Apps Script belum diisi pada GAS_WEB_APP_URL.');
- const nonce='gonce_'+Date.now()+'_'+Math.random().toString(36).slice(2), iframe=document.createElement('iframe'), form=document.createElement('form');
- iframe.name=nonce;iframe.style.display='none';iframe.setAttribute('aria-hidden','true');document.body.appendChild(iframe);
- form.method='POST';form.action=GAS_WEB_APP_URL+'?bridge=1';form.target=nonce;form.style.display='none';
- const fields={bridge:'1',nonce,payload:JSON.stringify({...payload,token:gasToken()})};
- Object.entries(fields).forEach(([name,value])=>{const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;form.appendChild(input);});document.body.appendChild(form);
- return new Promise((resolve,reject)=>{
-  let finished=false;const cleanup=()=>{window.removeEventListener('message',listener);form.remove();setTimeout(()=>iframe.remove(),1000);};
-  const timer=setTimeout(()=>{if(finished)return;finished=true;cleanup();reject(new Error('Google Apps Script tidak merespons. Periksa URL deployment dan akses Web App (Anyone).'));},60000);
-  const listener=(event)=>{if(event.source!==iframe.contentWindow||!event.data||event.data.nonce!==nonce)return; if(finished)return;finished=true;clearTimeout(timer);cleanup();if(event.data.ok===false)reject(new Error(event.data.error||'Permintaan database gagal.'));else resolve(event.data.data);};
-  window.addEventListener('message',listener);try{form.submit();}catch(e){finished=true;clearTimeout(timer);cleanup();reject(e);}
+function getSupabaseConfig(){
+ const url=String(SUPABASE_URL||"").trim().replace(/\/$/,"");
+ const key=String(SUPABASE_ANON_KEY||"").trim();
+ if(/^https:\/\/[^\s]+\.supabase\.co$/.test(url) && key && !url.includes("MASUKKAN_") && !key.includes("MASUKKAN_")) return {url,key};
+ return null;
+}
+function configured(){return !!getSupabaseConfig()}
+function setSupabaseClient(){
+ const c=getSupabaseConfig();
+ if(!c){db=null;window.db=null;return false}
+ if(!window.supabase || typeof window.supabase.createClient!=="function"){
+  db=null;window.db=null;
+  throw new Error("Library Supabase gagal dimuat. Periksa koneksi internet atau pemblokir CDN, lalu muat ulang halaman.");
+ }
+ db=window.supabase.createClient(c.url,c.key,{
+  auth:{
+   persistSession:true,
+   autoRefreshToken:true,
+   detectSessionInUrl:true
+  }
  });
+ window.db = db;
+ return true;
 }
-const gasPublicFiles={};
-async function normalizeMediaPayload(v){if(typeof v==='string'){if(v.startsWith('data:image/')){const blob=await(await fetch(v)).blob();const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)});const d=await gasRequest({action:'storage_upload',bucket:'gonce-media',path:'auto/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.jpg',mimeType:blob.type||'image/jpeg',dataUrl});return d.publicUrl;}if((v.startsWith('{')&&v.endsWith('}'))||(v.startsWith('[')&&v.endsWith(']'))){try{return JSON.stringify(await normalizeMediaPayload(JSON.parse(v)))}catch(e){return v}}return v;}if(Array.isArray(v))return Promise.all(v.map(normalizeMediaPayload));if(v&&typeof v==='object'){const out={};for(const [k,x] of Object.entries(v))out[k]=await normalizeMediaPayload(x);return out;}return v;}
-class GasQuery{
- constructor(table){this.table=table;this.op='select';this.payload={table,filters:[],orders:[],columns:'*',limit:null,conflict:null,returning:false};this.one=null;this.done=false;}
- select(columns='*'){this.payload.columns=columns;this.payload.returning=true;return this;}
- insert(rows){this.op='insert';this.payload.rows=Array.isArray(rows)?rows:[rows];return this;}
- update(values){this.op='update';this.payload.values=values;return this;}
- upsert(rows,opts={}){this.op='upsert';this.payload.rows=Array.isArray(rows)?rows:[rows];this.payload.conflict=opts.onConflict||null;return this;}
- delete(){this.op='delete';return this;}
- eq(column,value){this.payload.filters.push({column,op:'eq',value});return this;}
- ilike(column,value){this.payload.filters.push({column,op:'ilike',value});return this;}
- like(column,value){this.payload.filters.push({column,op:'like',value});return this;}
- gte(column,value){this.payload.filters.push({column,op:'gte',value});return this;}
- not(column,op,value){this.payload.filters.push({column,op:'not_'+op,value});return this;}
- order(column,opts={}){this.payload.orders.push({column,ascending:opts.ascending!==false});return this;}
- limit(n){this.payload.limit=Number(n);return this;}
- single(){this.one='single';return this.run();}
- maybeSingle(){this.one='maybeSingle';return this.run();}
- async run(){if(this.done)throw new Error('Query sudah dijalankan');this.done=true;try{const safePayload=this.op==='select'?this.payload:await normalizeMediaPayload(this.payload);const data=await gasRequest({action:'query',operation:this.op,...safePayload});if(this.one==='single'){if(!Array.isArray(data)||data.length!==1)throw new Error('Data tunggal tidak ditemukan atau hasil lebih dari satu.');return {data:data[0],error:null};}if(this.one==='maybeSingle'){if(!Array.isArray(data)||!data.length)return {data:null,error:null};if(data.length>1)throw new Error('Hasil lebih dari satu baris.');return {data:data[0],error:null};}return {data,error:null};}catch(error){return {data:null,error:{message:error.message||String(error)}};}}
- then(resolve,reject){return this.run().then(resolve,reject)}
+function showConnectionNotice(message,ok=false){
+ const el=document.getElementById("connectionNotice");
+ if(!el)return;
+ if(ok){el.classList.add("hidden");el.textContent="";return;}
+ el.classList.remove("hidden");
+ el.innerHTML=`<b>Koneksi database belum berhasil.</b><br>${esc(message||"Periksa konfigurasi Supabase dan jalankan SQL terbaru.")}<br><button type="button" class="secondary" style="margin-top:8px" onclick="retrySupabaseConnection()">Coba Hubungkan Lagi</button>`;
 }
-const gasAuth={
- async getSession(){const u=await gasRequest({action:'auth_get_user'});return {data:{session:u?{user:u}:null},error:null}},
- async getUser(){const u=await gasRequest({action:'auth_get_user'});return {data:{user:u},error:null}},
- async signInWithPassword({email,password}){try{const d=await gasRequest({action:'auth_signin',email,password});if(d.token)localStorage.setItem('gonce_gas_token',d.token);gasAuth._emit(d.user);return {data:{user:d.user,session:{user:d.user,access_token:d.token}},error:null}}catch(e){return {data:{user:null,session:null},error:{message:e.message}}}},
- async signUp({email,password,options={}}){try{const d=await gasRequest({action:'auth_signup',email,password,metadata:options.data||{}});if(d.token)localStorage.setItem('gonce_gas_token',d.token);gasAuth._emit(d.user);return {data:{user:d.user,session:{user:d.user,access_token:d.token}},error:null}}catch(e){return {data:{user:null,session:null},error:{message:e.message}}}},
- async signOut(){try{await gasRequest({action:'auth_signout'});}catch(e){}finally{localStorage.removeItem('gonce_gas_token');gasAuth._emit(null);}return {error:null}},
- onAuthStateChange(fn){gasAuth.listeners.push(fn);return {data:{subscription:{unsubscribe(){gasAuth.listeners=gasAuth.listeners.filter(x=>x!==fn)}}}}},
- listeners:[],_emit(user){for(const fn of gasAuth.listeners){try{fn(user?'SIGNED_IN':'SIGNED_OUT',user?{user}:null)}catch(e){}}}
-};
-const gasStorage={from(bucket){return {async upload(path,blob,opts={}){try{const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)});const d=await gasRequest({action:'storage_upload',bucket,path,mimeType:opts.contentType||blob.type||'image/jpeg',dataUrl});gasPublicFiles[bucket+'/'+path]=d.publicUrl;return {data:{path,fullPath:path,id:d.id},error:null}}catch(e){return {data:null,error:{message:e.message}}}},getPublicUrl(path){return {data:{publicUrl:gasPublicFiles[bucket+'/'+path]||''}}}}}};
-function setGoogleAppsScriptClient(){if(!configured()){db=null;window.db=null;return false;}db={from:(table)=>new GasQuery(table),rpc:async(name,args={})=>{try{return {data:await gasRequest({action:'rpc',name,args}),error:null}}catch(e){return {data:null,error:{message:e.message}}}},auth:gasAuth,storage:gasStorage};window.db=db;return true;}
-async function retryGoogleAppsScriptConnection(){const el=document.getElementById('connectionNotice');if(el){el.classList.remove('hidden');el.textContent='Menghubungkan ke Google Sheets…';}try{setGoogleAppsScriptClient();const result=await loadData();if(!result.ok)throw result.error||new Error('Database tidak dapat membaca data.');showConnectionNotice('',true);render();if(!document.getElementById('adminView')?.classList.contains('hidden'))await renderAdminPage();alert('Koneksi Google Apps Script berhasil.');}catch(error){showConnectionNotice(error?.message||String(error));}}
+async function retrySupabaseConnection(){
+ const el=document.getElementById("connectionNotice");
+ if(el){el.classList.remove("hidden");el.textContent="Menghubungkan ke Supabase…";}
+ try{
+  setSupabaseClient();
+  const result=await loadData();
+  if(!result.ok)throw result.error||new Error("Database tidak dapat membaca data.");
+  showConnectionNotice("",true);
+  render();
+  if(!document.getElementById("adminView")?.classList.contains("hidden"))await renderAdminPage();
+  alert("Koneksi Supabase berhasil. Data terbaru sudah dimuat.");
+ }catch(error){
+  showConnectionNotice(error?.message||String(error));
+ }
+}
 
 
 function fileToJpeg(file,maxSide=1000,quality=.78){
@@ -3365,12 +3364,12 @@ async function init(){
  let connectionError=null;
  if(configured()){
   try{
-   setGoogleAppsScriptClient();
+   setSupabaseClient();
    const result=await loadData();
-   if(!result.ok)throw (result.error||new Error("Google Sheets gagal memuat data."));
+   if(!result.ok)throw (result.error||new Error("Supabase gagal memuat data."));
   }catch(error){
    connectionError=error?.message||String(error);
-   console.error("GONCE Apps Script connection:",error);
+   console.error("GONCE Supabase connection:",error);
    // Keep the public interface usable for diagnosis, but do not pretend demo data is synced.
    demoData();
   }
@@ -3383,8 +3382,8 @@ async function init(){
  else showConnectionNotice("",true);
 }
 function demoData(){categories=[{id:"c1",name:"Sembako",is_recommended:true},{id:"c2",name:"Minuman",is_recommended:false}];stores=[{id:"demo1",name:"Gonce Mart",address:"Alamat toko dapat diatur admin",whatsapp:"081217649207",image_url:"",description:"Belanja kebutuhan harian"}];products=[{id:"p1",store_id:"demo1",name:"Beras Premium 5 Kg",price:75000,stock:20,image_url:"",category:"Sembako",is_featured:true},{id:"p2",store_id:"demo1",name:"Minyak Goreng 1 L",price:18000,stock:35,image_url:"",category:"Sembako"},{id:"p3",store_id:"demo1",name:"Gula Pasir 1 Kg",price:17000,stock:18,image_url:"",category:"Sembako"},{id:"p4",store_id:"demo1",name:"Air Mineral 600 ml",price:4000,stock:50,image_url:"",category:"Minuman"}]}
-// CACHE-GONCE: Mengurangi pembacaan Google Sheets
-gonce_cache_gas_v1 -> gonce_cache_gas_v2
+// CACHE-GONCE: Hemat Egress Supabase 80%
+const GONCE_CACHE_KEY = 'gonce_cache_v1';
 const GONCE_CACHE_TIME = 30 * 60 * 1000; // 30 menit
 function getGonceCache(){
   try{
@@ -3405,7 +3404,7 @@ if(cached){
   products = cached.products || [];
   categories = cached.categories || [];
   return {ok:true};
-}if(!db) return {ok:false,error:{message:"Google Apps Script belum dikonfigurasi. Isi Project URL dan anon/publishable key di konfigurasi index.html."}};
+}if(!db) return {ok:false,error:{message:"Supabase belum dikonfigurasi. Isi Project URL dan anon/publishable key di konfigurasi index.html."}};
  const [s,p,c,b,si,rf,cf,bl,qr]=await Promise.all([
   db.from("stores").select("*").order("created_at",{ascending:false}),
   db.from("products").select("*").eq("is_active",true).order("created_at",{ascending:false}),
@@ -3451,7 +3450,7 @@ if(cached){
   }
  }else{
   // Katalog dan produk tetap dapat dibuka jika SQL tabel banner belum dijalankan.
-  console.warn("Tabel banners belum tersedia. Jalankan file migrasi database terbaru:",b.error);
+  console.warn("Tabel banners belum tersedia. Jalankan supabase.sql terbaru:",b.error);
   banners=readBanners();
  }
  setGonceCache({stores: stores, products: products, categories: categories});
@@ -3467,7 +3466,7 @@ function previewQrisImage(){
  const reader=new FileReader();reader.onload=()=>{const el=document.getElementById("adminQrisPreview");if(el)el.innerHTML=`<img src="${reader.result}" alt="Pratinjau QRIS">`;};reader.readAsDataURL(file);
 }
 async function deleteQrisImage(){
- if(!db)return alert("Google Apps Script belum terhubung.");
+ if(!db)return alert("Supabase belum terhubung.");
  if(!confirm("Hapus gambar QRIS pembayaran?"))return;
  try{
   const result=await db.from("app_settings").upsert({key:"qris_image",value:"",updated_at:new Date().toISOString()},{onConflict:"key"});
@@ -3478,7 +3477,7 @@ async function deleteQrisImage(){
  }catch(e){alert("Gagal menghapus QRIS: "+(e.message||e));}
 }
 async function deleteBrandLogo(){
- if(!db)return alert("Google Apps Script belum terhubung.");
+ if(!db)return alert("Supabase belum terhubung.");
  if(!confirm("Hapus Logo Utama GONCE?"))return;
  try{
   const result=await db.from("app_settings").upsert({key:"brand_logo",value:"",updated_at:new Date().toISOString()},{onConflict:"key"});
@@ -3514,7 +3513,7 @@ async function clearStoreMedia(storeId,fieldName,posterIndex=null){
  }catch(e){alert("Gagal menghapus gambar: "+(e.message||e));}
 }
 async function saveQrisImage(){
- if(!db)return alert("Google Apps Script belum terhubung. QRIS harus disimpan ke database agar tampil di semua perangkat.");
+ if(!db)return alert("Supabase belum terhubung. QRIS harus disimpan ke database agar tampil di semua perangkat.");
  const file=document.getElementById("qrisImageFile")?.files?.[0];if(!file)return alert("Pilih gambar QRIS terlebih dahulu.");
  try{const value=await fileToJpeg(file,1600,.92);const result=await db.from("app_settings").upsert({key:"qris_image",value,updated_at:new Date().toISOString()},{onConflict:"key"});if(result.error)throw result.error;gonceQrisImage=value;alert("Gambar QRIS berhasil disimpan. QRIS kini tampil untuk semua pengguna.");await renderAdminPage();}
  catch(e){alert("Gagal menyimpan QRIS: "+(e.message||e));}
@@ -3525,7 +3524,7 @@ function renderBrandLogo(){
 }
 function previewBrandLogo(){const f=document.getElementById("brandLogoFile")?.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{const el=document.getElementById("adminBrandLogoPreview");if(el)el.innerHTML=`<img src="${r.result}" alt="Pratinjau logo GONCE" style="width:100%;height:100%;object-fit:contain">`;};r.readAsDataURL(f);}
 async function saveBrandLogo(){
- if(!db)return alert("Google Apps Script belum terhubung. Logo utama perlu disimpan ke Google Drive agar tampil pada semua perangkat.");
+ if(!db)return alert("Supabase belum terhubung. Logo utama perlu disimpan ke Supabase agar tampil pada semua perangkat.");
  try{const f=document.getElementById("brandLogoFile")?.files?.[0];if(!f)return alert("Pilih gambar logo GONCE terlebih dahulu.");
  const value=await fileToJpeg(f,600,.84);const r=await db.from("app_settings").upsert({key:"brand_logo",value,updated_at:new Date().toISOString()},{onConflict:"key"});if(r.error)throw r.error;
  gonceBrandLogo=value;renderBrandLogo();alert("Logo utama GONCE berhasil disimpan dan tidak akan berubah saat Admin menambah toko.");await renderAdminPage();
@@ -4119,7 +4118,7 @@ async function submitFoodPosterOrder(storeId){
  if(!name)return alert('Nama pemesan wajib diisi.');if(!note)return alert('Catatan pesanan wajib diisi.');if(!address)return alert('Alamat pengantaran wajib diisi dari GPS.');
  if(!posterOrderPoint)return alert('Silakan ambil lokasi GPS terlebih dahulu.');
  if(posterOrderFee===null||posterOrderDistanceKm===null)return alert('Tarif belum berhasil dihitung. Pastikan lokasi toko sudah ditetapkan Admin dan ambil GPS kembali.');
- if(!window.gonceFoodOrderWhatsapp)return alert('Nomor WhatsApp pemesanan Admin belum diatur. Silakan hubungi Admin GONCE.');if(!db)return alert('Koneksi Google Apps Script belum tersedia. Pesanan belum disimpan.');
+ if(!window.gonceFoodOrderWhatsapp)return alert('Nomor WhatsApp pemesanan Admin belum diatur. Silakan hubungi Admin GONCE.');if(!db)return alert('Koneksi Supabase belum tersedia. Pesanan belum disimpan.');
  const button=document.getElementById('posterOrderSubmit');posterOrderBusy=true;if(button){button.disabled=true;button.textContent='Membuka WhatsApp & menyimpan…';}
  const phone=String(window.gonceFoodOrderWhatsapp||'').replace(/\D/g,'').replace(/^0/,'62');
  // Sertakan lokasi Mitra Food, terpisah dari lokasi/alamat pemesan.
@@ -4134,7 +4133,7 @@ async function submitFoodPosterOrder(storeId){
   if(error)throw error;
   posterOrderBusy=false;posterOrderPoint=null;posterOrderFee=null;posterOrderDistanceKm=null;
   const form=document.getElementById('foodPosterOrderPanel');if(form)form.innerHTML=`<div class="notice">Pesanan berhasil disimpan. WhatsApp sudah dibuka; periksa pesan lalu tekan Kirim untuk mengirimkannya ke Mitra Food.</div>`;
- }catch(e){posterOrderBusy=false;if(button){button.disabled=false;button.textContent='Simpan Pesanan & Lanjut WhatsApp';}alert('WhatsApp sudah dibuka, tetapi penyimpanan pesanan gagal: '+(e.message||'Periksa koneksi Google Apps Script. Jangan kirim pesan sebelum pesanan berhasil disimpan.'));}
+ }catch(e){posterOrderBusy=false;if(button){button.disabled=false;button.textContent='Simpan Pesanan & Lanjut WhatsApp';}alert('WhatsApp sudah dibuka, tetapi penyimpanan pesanan gagal: '+(e.message||'Periksa koneksi Supabase. Jangan kirim pesan sebelum pesanan berhasil disimpan.'));}
 }
 function openCart(){
  if(!cart.length)return alert("Keranjang masih kosong.");
@@ -4340,7 +4339,7 @@ async function renderAdminPage(){
    <div><h2>Dashboard Ringkasan</h2><span class="muted">Pantau Mitra Food, poster toko, pesanan &amp; antrean TopUp</span></div>
    <button class="secondary" onclick="renderAdminPage()">↻ Perbarui Data</button>
   </div>
-  ${loadResult?.ok===false?`<div class="notice" style="border-color:#b8ddc7;background:#edf7f1;color:#067A07">Database belum dapat dibaca: ${esc(loadResult.error?.message||"Periksa konfigurasi aplikasi dan database Google Sheets.")}</div>`:""}
+  ${loadResult?.ok===false?`<div class="notice" style="border-color:#b8ddc7;background:#edf7f1;color:#067A07">Database belum dapat dibaca: ${esc(loadResult.error?.message||"Periksa konfigurasi aplikasi dan SQL Supabase.")}</div>`:""}
   <div class="stats">
    <div class="stat"><span class="muted">Total toko</span><b>${stores.length}</b></div>
    <div class="stat"><span class="muted">Mitra Food</span><b>${stores.filter(s=>s.store_type==="food").length}</b></div>
@@ -4358,7 +4357,7 @@ async function renderAdminPage(){
    <div class="gonce-admin-field" style="flex:1;min-width:200px;margin-bottom:0"><label>Logo GONCE (JPG, PNG, WEBP)</label><input id="brandLogoFile" type="file" accept="image/*,.jpg,.jpeg,.png,.webp" onchange="previewBrandLogo()"></div>
   </div>
   <div class="gonce-admin-actions gonce-media-actions"><button onclick="saveBrandLogo()">Simpan Logo GONCE</button>${gonceBrandLogo?`<button type="button" class="danger" onclick="deleteBrandLogo()">Hapus Logo</button>`:""}</div>
-  <div class="notice" style="margin-top:12px">Logo utama disimpan terpisah di Google Sheets dengan kunci brand_logo; file gambar diletakkan di Google Drive.</div>
+  <div class="notice" style="margin-top:12px">Logo utama disimpan terpisah di pengaturan Supabase dengan kunci brand_logo.</div>
  </section>
 
  <section class="section" id="adminQrisSection" data-admin-group="brand">
@@ -4369,7 +4368,7 @@ async function renderAdminPage(){
    <div class="gonce-admin-field" style="margin-top:10px"><label>Upload gambar QRIS (JPG, PNG, WEBP)</label><input id="qrisImageFile" type="file" accept="image/*,.jpg,.jpeg,.png,.webp" onchange="previewQrisImage()"></div>
   </div>
   <div class="gonce-admin-actions gonce-media-actions"><button type="button" class="admin-icon-save-btn" onclick="saveQrisImage()">Simpan Gambar QRIS</button>${gonceQrisImage?`<button type="button" class="danger" onclick="deleteQrisImage()">Hapus Gambar QRIS</button>`:""}</div>
-  <div class="notice" style="margin-top:12px">QRIS disimpan di Google Sheets dengan pengaturan qris_image; file gambar diletakkan di Google Drive. Pastikan QRIS yang diunggah benar milik merchant GONCE sebelum disimpan.</div>
+  <div class="notice" style="margin-top:12px">QRIS disimpan di Supabase dengan pengaturan qris_image. Pastikan QRIS yang diunggah benar milik merchant GONCE sebelum disimpan.</div>
  </section>
 
  <section class="section" id="adminServiceIconsSection" data-admin-group="brand">
@@ -4386,7 +4385,7 @@ async function renderAdminPage(){
    <div class="admin-icon-card"><div class="admin-icon-thumb" id="adminPreviewAdmin">🛡️</div><div class="admin-icon-name">8. Admin</div><label class="admin-icon-file-label" for="iconAdminFile">Pilih File</label><input id="iconAdminFile" class="admin-icon-file-input" type="file" accept="image/*,.jpg,.jpeg,.png,.webp" onchange="previewServiceIcon('admin')"><button class="admin-icon-reset-btn" type="button" onclick="resetServiceIcon('admin')">Ikon awal</button></div>
   </div>
   <div class="gonce-admin-actions"><button type="button" class="admin-icon-save-btn" onclick="saveServiceIcons()">Simpan Gambar Ikon</button></div>
-  <div class="notice" style="margin-top:12px">Gambar ikon disimpan di Google Sheets (kunci <code>service_icons</code>) sehingga perubahan tampil rapi dan berurutan untuk semua pengguna.</div>
+  <div class="notice" style="margin-top:12px">Gambar ikon disimpan di Supabase (kunci <code>service_icons</code>) sehingga perubahan tampil rapi dan berurutan untuk semua pengguna.</div>
  </section>
 
  <section class="section fare-pro-section" id="adminRideFareSection" data-admin-group="tarif">
@@ -4564,7 +4563,7 @@ async function renderAdminPage(){
 
  <section class="section" data-admin-group="pesanan">
   <div class="adminhead"><div><h2>Status Database</h2><span class="muted">${db?"Terhubung":"Belum dikonfigurasi"}</span></div></div>
-  <div class="notice">${db?"Google Sheets aktif. Data toko tersimpan online dan dapat diakses dari perangkat lain.":"Google Apps Script belum dikonfigurasi. Koneksi dipasang satu kali pada file aplikasi sebelum diunggah ke GitHub. Anda tidak perlu memasukkan URL atau key dari halaman Admin."}</div>
+  <div class="notice">${db?"Supabase aktif. Data toko tersimpan online dan dapat diakses dari perangkat lain.":"Supabase belum dikonfigurasi. Koneksi dipasang satu kali pada file aplikasi sebelum diunggah ke GitHub. Anda tidak perlu memasukkan URL atau key dari halaman Admin."}</div>
   <p class="muted" style="margin-top:10px">Pengaturan database dilakukan melalui konfigurasi aplikasi. Halaman Admin difokuskan untuk mengelola Mitra Food, logo, banner, poster, saldo, layanan Gonsen, dan pesanan.</p>
   <div class="notice" style="margin-top:12px"><b>PERINGATAN:</b> Tanpa Authentication, siapa pun yang mengetahui tautan dapat mengakses Panel Admin dan mengubah data.</div>
  </section>
@@ -4718,7 +4717,7 @@ function useStoreGPS(){
 }
 async function saveStore(id){
  try{
-  if(!db) return alert("Google Apps Script belum dikonfigurasi. Isi Project URL dan anon/publishable key pada konfigurasi aplikasi sebelum upload ke GitHub.");
+  if(!db) return alert("Supabase belum dikonfigurasi. Isi Project URL dan anon/publishable key pada konfigurasi aplikasi sebelum upload ke GitHub.");
   await loadData();
   const current=id?stores.find(x=>x.id===id):null;
   const file=document.getElementById("sImage")?.files?.[0];
@@ -4804,7 +4803,7 @@ async function deleteStore(id){
 async function productAdmin(){return renderAdminPage()}
 async function addCategory(){
  const name=prompt("Nama kategori produk:");if(!name||!name.trim())return;
- if(!db)return alert("Google Apps Script belum dikonfigurasi.");
+ if(!db)return alert("Supabase belum dikonfigurasi.");
  const clean=name.trim();
  if(categories.some(c=>c.name.toLocaleLowerCase("id")===clean.toLocaleLowerCase("id")))return alert("Kategori sudah ada.");
  let r=await db.from("categories").select("id,is_active").ilike("name",clean).maybeSingle();
@@ -4847,7 +4846,7 @@ function productForm(id,preferredStoreId=""){
 }
 async function saveProduct(id){
  try{
-  if(!db) return alert("Google Apps Script belum dikonfigurasi. Isi Project URL dan anon/publishable key pada konfigurasi aplikasi sebelum upload ke GitHub.");
+  if(!db) return alert("Supabase belum dikonfigurasi. Isi Project URL dan anon/publishable key pada konfigurasi aplikasi sebelum upload ke GitHub.");
   await loadData();
   if(!stores.length) return alert("Tambahkan toko terlebih dahulu pada Kelola Toko.");
   const current=id?products.find(x=>x.id===id):null;
@@ -4978,7 +4977,7 @@ async function resetServiceIcon(key){
    const result=await db.from("app_settings").upsert({key:"service_icons",value:JSON.stringify(serviceIcons),updated_at:new Date().toISOString()},{onConflict:"key"});
    if(result.error)throw result.error;
   }catch(e){
-   alert("Ikon direset di perangkat ini, gagal sinkron ke Google Sheets: "+(e.message||e));
+   alert("Ikon direset di perangkat ini, gagal sinkron ke Supabase: "+(e.message||e));
   }
  }
 }
@@ -5008,7 +5007,7 @@ async function saveServiceIcons(){
   }catch(e){
    renderServiceIcons();
    syncAdminServiceIconPreviews();
-   alert("Ikon tersimpan di perangkat ini, namun gagal sinkron ke Google Sheets: "+(e.message||e));
+   alert("Ikon tersimpan di perangkat ini, namun gagal sinkron ke Supabase: "+(e.message||e));
    return;
   }
  }
@@ -5018,7 +5017,7 @@ async function saveServiceIcons(){
 }
 
 async function saveRideFareSettings(){
- if(!db)return alert("Google Apps Script belum dikonfigurasi. Pengaturan tarif perlu disimpan ke database.");
+ if(!db)return alert("Supabase belum dikonfigurasi. Pengaturan tarif perlu disimpan ke database.");
  const base=Math.max(0,Number(document.getElementById("rideBaseFare")?.value)||0),perKm=Math.max(0,Number(document.getElementById("ridePricePerKm")?.value)||0),minimum=Math.max(0,Number(document.getElementById("rideMinimumFare")?.value)||0);
  const next={base_fare:base,price_per_km:perKm,minimum_fare:minimum};
  try{const result=await db.from("app_settings").upsert({key:"ride_fare",value:JSON.stringify(next),updated_at:new Date().toISOString()},{onConflict:"key"});if(result.error)throw result.error;rideFareSettings=next;alert("Pengaturan tarif Ride berhasil disimpan.");await renderAdminPage();}
@@ -5026,7 +5025,7 @@ async function saveRideFareSettings(){
 }
 
 async function saveCarFareSettings(){
- if(!db)return alert("Google Apps Script belum dikonfigurasi. Pengaturan tarif perlu disimpan ke database.");
+ if(!db)return alert("Supabase belum dikonfigurasi. Pengaturan tarif perlu disimpan ke database.");
  const base=Math.max(0,Number(document.getElementById("carBaseFare")?.value)||0),perKm=Math.max(0,Number(document.getElementById("carPricePerKm")?.value)||0),minimum=Math.max(0,Number(document.getElementById("carMinimumFare")?.value)||0);
  const next={base_fare:base,price_per_km:perKm,minimum_fare:minimum};
  try{const result=await db.from("app_settings").upsert({key:"car_fare",value:JSON.stringify(next),updated_at:new Date().toISOString()},{onConflict:"key"});if(result.error)throw result.error;carFareSettings=next;alert("Pengaturan tarif Car berhasil disimpan.");await renderAdminPage();}
@@ -5043,22 +5042,22 @@ function bannerForm(){
 async function saveBannerImages(){
  const files=[document.getElementById("b1").files[0],document.getElementById("b2").files[0],document.getElementById("b3").files[0]];
  try{
-  if(!db) throw new Error("Google Apps Script belum terhubung. Banner tidak dapat dibagikan ke perangkat lain.");
+  if(!db) throw new Error("Supabase belum terhubung. Banner tidak dapat dibagikan ke perangkat lain.");
   let out=[];
   for(let i=0;i<3;i++) out[i]=files[i]?await fileToJpeg(files[i],1600,.82):(banners[i]||"");
   out=out.filter(Boolean).slice(0,3);
   const rows=out.map((image_url,i)=>({slot:i+1,image_url}));
   const saved=rows.length?await db.from("banners").upsert(rows,{onConflict:"slot"}):{error:null};
-  if(saved.error) throw new Error("Gagal menyimpan banner bersama. Pastikan setup Apps Script sudah dijalankan. "+saved.error.message);
+  if(saved.error) throw new Error("Gagal menyimpan banner bersama. Pastikan SQL terbaru sudah dijalankan di Supabase. "+saved.error.message);
   const slots=out.map((_,i)=>i+1);
   const removed=await db.from("banners").delete().not("slot","in",`(${slots.length?slots.join(","):"0"})`);
   if(removed.error) throw new Error("Banner tersimpan, tetapi pembersihan banner lama gagal: "+removed.error.message);
   banners=out;saveBanners();renderBanners();closeModal();
-  alert("Banner berhasil disimpan ke Google Drive dan akan tampil untuk semua pengguna yang membuka link katalog.");
+  alert("Banner berhasil disimpan ke Supabase dan akan tampil untuk semua pengguna yang membuka link katalog.");
  }catch(e){alert(e.message)}
 }
 async function deleteAllBanners(){
- if(!db)return alert("Google Apps Script belum terhubung.");
+ if(!db)return alert("Supabase belum terhubung.");
  if(!confirm("Hapus semua banner untuk seluruh pengguna?"))return;
  const r=await db.from("banners").delete().gte("slot",1);
  if(r.error)return alert("Gagal menghapus banner: "+r.error.message);
@@ -6262,7 +6261,7 @@ async function saveAdminFoodBanner() {
       );
       if (r.error) console.warn("Simpan ke app_settings gagal:", r.error.message);
     } catch (e) {
-      console.warn("Simpan ke Google Sheets gagal:", e);
+      console.warn("Simpan ke Supabase gagal:", e);
     }
   }
   alert(`Banner Mitra Food (${imgs.length} slide) berhasil disimpan.`);
@@ -6285,11 +6284,12 @@ async function resetAdminFoodBanner() {
   alert("Banner Mitra Food dikembalikan ke pengaturan bawaan.");
 }
 
-(async function loadGonceFoodBannerFromGoogleSheets() {
+(async function loadGonceFoodBannerFromSupabase() {
   renderGonceFoodBanner(gonceFoodBannerConfig);
-  if (db) {
+  if (typeof getSupabaseConfig === "function" && getSupabaseConfig()) {
     try {
-      const client = db;
+      const cfg = getSupabaseConfig();
+      const client = db || (window.supabase ? window.supabase.createClient(cfg.url, cfg.key) : null);
       if (client) {
         const res = await client.from("app_settings").select("value").eq("key", "food_banner_config").maybeSingle();
         if (!res.error && res.data?.value) {
@@ -7336,7 +7336,7 @@ async function openGonfoodFresh(){
     startBottomPromoSlider();
   }
 
-  async function loadBottomBannersFromGoogleSheets(){
+  async function loadBottomBannersFromSupabase(){
     if(typeof db === "undefined" || !db) return;
     try{
       const res = await db
@@ -7398,7 +7398,7 @@ async function openGonfoodFresh(){
       document.getElementById("bb3")?.files?.[0]
     ];
     try{
-      if(typeof db === "undefined" || !db) throw new Error("Google Apps Script belum terhubung. Banner tidak dapat dibagikan ke perangkat lain.");
+      if(typeof db === "undefined" || !db) throw new Error("Supabase belum terhubung. Banner tidak dapat dibagikan ke perangkat lain.");
       let out = [];
       for(let i = 0; i < 3; i++){
         out[i] = files[i] ? await fileToJpeg(files[i], 1600, 0.84) : (bottomBanners[i] || "");
@@ -7420,7 +7420,7 @@ async function openGonfoodFresh(){
   }
 
   async function deleteAllBottomBanners(){
-    if(typeof db === "undefined" || !db) return alert("Google Apps Script belum terhubung.");
+    if(typeof db === "undefined" || !db) return alert("Supabase belum terhubung.");
     if(!confirm("Hapus semua Banner Promo 2 (Bawah)?")) return;
     try{
       const r = await db.from("app_settings").upsert(
@@ -7448,7 +7448,7 @@ async function openGonfoodFresh(){
   document.addEventListener("DOMContentLoaded", function(){
     renderBottomBanners();
     injectAdminBottomBannerCard();
-    setTimeout(loadBottomBannersFromGoogleSheets, 400);
+    setTimeout(loadBottomBannersFromSupabase, 400);
   });
   setInterval(injectAdminBottomBannerCard, 600);
 
@@ -7456,7 +7456,7 @@ async function openGonfoodFresh(){
     const _origLoadData30 = loadData;
     loadData = async function(){
       const res = await _origLoadData30.apply(this, arguments);
-      await loadBottomBannersFromGoogleSheets();
+      await loadBottomBannersFromSupabase();
       return res;
     };
   }
@@ -7490,7 +7490,7 @@ async function openGonfoodFresh(){
     return !!sid && recommendedIds.includes(sid);
   }
 
-  async function saveRecommendedIdsToGoogleSheets(nextIds){
+  async function saveRecommendedIdsToSupabase(nextIds){
     const clean = Array.from(new Set((nextIds || []).map(String).filter(Boolean)));
     recommendedIds = clean;
     writeLocalRecommended(clean);
@@ -7503,7 +7503,7 @@ async function openGonfoodFresh(){
     }
   }
 
-  async function loadRecommendedIdsFromGoogleSheets(){
+  async function loadRecommendedIdsFromSupabase(){
     if(typeof db === "undefined" || !db) return;
     try{
       const res = await db
@@ -7534,7 +7534,7 @@ async function openGonfoodFresh(){
         // Put newly recommended store at the very front so it rises to the very top
         next = [sid, ...recommendedIds.filter(x => x !== sid)];
       }
-      await saveRecommendedIdsToGoogleSheets(next);
+      await saveRecommendedIdsToSupabase(next);
       if(typeof window.filterAdminStoresList === "function") window.filterAdminStoresList();
       if(typeof window.renderAllStoresInGonfood === "function") window.renderAllStoresInGonfood();
       alert(isStoreRecommended(sid)
@@ -7674,7 +7674,7 @@ async function openGonfoodFresh(){
         if(targetId){
           let next = recommendedIds.filter(x => x !== targetId);
           if(wantedRec) next = [targetId, ...next];
-          try{ await saveRecommendedIdsToGoogleSheets(next); }catch(e){}
+          try{ await saveRecommendedIdsToSupabase(next); }catch(e){}
           if(typeof window.filterAdminStoresList === "function") window.filterAdminStoresList();
           if(typeof window.renderAllStoresInGonfood === "function") window.renderAllStoresInGonfood();
         }
@@ -7709,7 +7709,7 @@ async function openGonfoodFresh(){
   document.addEventListener("DOMContentLoaded", function(){
     applyRecommendedSortingAndBadges();
     enhanceAdminStoreRows();
-    setTimeout(loadRecommendedIdsFromGoogleSheets, 450);
+    setTimeout(loadRecommendedIdsFromSupabase, 450);
   });
   setInterval(() => {
     applyRecommendedSortingAndBadges();
@@ -7720,7 +7720,7 @@ async function openGonfoodFresh(){
     const _origLoadData32 = loadData;
     loadData = async function(){
       const res = await _origLoadData32.apply(this, arguments);
-      await loadRecommendedIdsFromGoogleSheets();
+      await loadRecommendedIdsFromSupabase();
       return res;
     };
   }
@@ -7728,7 +7728,7 @@ async function openGonfoodFresh(){
 </script>
 
 
-<script id="gonce-google-auth-module">
+<script id="gonce-supabase-auth-module">
 (function(){
   let currentAuthUser = null;
   let currentUserProfile = null;
@@ -7767,7 +7767,7 @@ async function openGonfoodFresh(){
     }
   }
 
-  async function refreshGoogleAuthSession(){
+  async function refreshSupabaseAuthSession(){
     if(typeof db === "undefined" || !db || !db.auth) return null;
     try{
       const { data } = await db.auth.getSession();
@@ -7825,7 +7825,7 @@ async function openGonfoodFresh(){
         <div class="row" style="gap:8px;flex-wrap:wrap">
           ${isAdmin ? `<button type="button" onclick="closeModal(); showAdmin();">Buka Panel Admin</button>` : ""}
           <button type="button" class="secondary" onclick="closeModal(); openSaldoModal();">Cek Saldo GoncePay</button>
-          <button type="button" class="danger" onclick="logoutGoogleAuth()">Keluar (Logout)</button>
+          <button type="button" class="danger" onclick="logoutSupabaseAuth()">Keluar (Logout)</button>
         </div>
       `);
       return;
@@ -7845,15 +7845,15 @@ async function openGonfoodFresh(){
       <div class="field"><label>Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="nama@email.com"></div>
       <div class="field"><label>Kata Sandi (Password)</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter"></div>
       <div class="row">
-        <button type="button" onclick="${authMode === "login" ? "submitGoogleLogin()" : "submitGoogleRegister()"}">
+        <button type="button" onclick="${authMode === "login" ? "submitSupabaseLogin()" : "submitSupabaseRegister()"}">
           ${authMode === "login" ? "Masuk Sekarang" : "Daftar Akun"}
         </button>
       </div>
     `);
   }
 
-  async function submitGoogleLogin(){
-    if(typeof db === "undefined" || !db || !db.auth) return alert("Google Apps Script belum terhubung.");
+  async function submitSupabaseLogin(){
+    if(typeof db === "undefined" || !db || !db.auth) return alert("Supabase belum terhubung.");
     const email = String(document.getElementById("authEmail")?.value || "").trim();
     const password = String(document.getElementById("authPassword")?.value || "");
     if(!email || !password) return alert("Masukkan email dan kata sandi.");
@@ -7861,7 +7861,7 @@ async function openGonfoodFresh(){
       const { data, error } = await db.auth.signInWithPassword({ email, password });
       if(error) throw error;
       currentAuthUser = data?.user || null;
-      await refreshGoogleAuthSession();
+      await refreshSupabaseAuthSession();
       closeModal();
       alert("Berhasil masuk sebagai " + getDisplayUserLabel());
     }catch(e){
@@ -7869,8 +7869,8 @@ async function openGonfoodFresh(){
     }
   }
 
-  async function submitGoogleRegister(){
-    if(typeof db === "undefined" || !db || !db.auth) return alert("Google Apps Script belum terhubung.");
+  async function submitSupabaseRegister(){
+    if(typeof db === "undefined" || !db || !db.auth) return alert("Supabase belum terhubung.");
     const fullName = String(document.getElementById("authFullName")?.value || "").trim();
     const phone = String(document.getElementById("authPhone")?.value || "").trim();
     const email = String(document.getElementById("authEmail")?.value || "").trim();
@@ -7887,7 +7887,7 @@ async function openGonfoodFresh(){
       if(error) throw error;
       if(data?.user && data?.session){
         currentAuthUser = data.user;
-        await refreshGoogleAuthSession();
+        await refreshSupabaseAuthSession();
         closeModal();
         alert("Pendaftaran berhasil! Anda sudah masuk sebagai " + fullName);
       } else {
@@ -7898,7 +7898,7 @@ async function openGonfoodFresh(){
     }
   }
 
-  async function logoutGoogleAuth(){
+  async function logoutSupabaseAuth(){
     if(typeof db !== "undefined" && db && db.auth){
       try{ await db.auth.signOut(); }catch(e){}
     }
@@ -7923,7 +7923,7 @@ async function openGonfoodFresh(){
     `);
   }
   async function submitGonceAdminLogin(){
-    if(typeof db === "undefined" || !db || !db.auth) return alert("Google Apps Script belum terhubung.");
+    if(typeof db === "undefined" || !db || !db.auth) return alert("Supabase belum terhubung.");
     const email=String(document.getElementById("gonceAdminEmail")?.value||"").trim();
     const password=String(document.getElementById("gonceAdminPassword")?.value||"");
     if(!email || !password) return alert("Masukkan email dan kata sandi Admin.");
@@ -7931,7 +7931,7 @@ async function openGonfoodFresh(){
       const {data,error}=await db.auth.signInWithPassword({email,password});
       if(error) throw error;
       currentAuthUser=data?.user||null;
-      await refreshGoogleAuthSession();
+      await refreshSupabaseAuthSession();
       if(currentUserProfile?.role !== "admin"){
         await db.auth.signOut();
         currentAuthUser=null;currentUserProfile=null;syncAuthStateToUi();
@@ -7942,7 +7942,7 @@ async function openGonfoodFresh(){
     }catch(e){openAdminLoginModal("Login Admin gagal: "+(e.message||String(e)));}
   }
   window.showAdmin = async function(){
-    await refreshGoogleAuthSession();
+    await refreshSupabaseAuthSession();
     if(!currentAuthUser || currentUserProfile?.role !== "admin"){
       openAdminLoginModal(!currentAuthUser ? "Silakan masuk dengan akun Admin GONCE." : "Akun yang sedang aktif bukan akun Admin.");
       return;
@@ -7952,20 +7952,20 @@ async function openGonfoodFresh(){
 
   window.openAuthModal = openAuthModal;
   window.submitGonceAdminLogin = submitGonceAdminLogin;
-  window.submitGoogleLogin = submitGoogleLogin;
-  window.submitGoogleRegister = submitGoogleRegister;
-  window.logoutGoogleAuth = logoutGoogleAuth;
+  window.submitSupabaseLogin = submitSupabaseLogin;
+  window.submitSupabaseRegister = submitSupabaseRegister;
+  window.logoutSupabaseAuth = logoutSupabaseAuth;
 
   document.addEventListener("DOMContentLoaded", function(){
     injectAuthNavButton();
-    setTimeout(refreshGoogleAuthSession, 400);
+    setTimeout(refreshSupabaseAuthSession, 400);
   });
 
   if(typeof loadData === "function"){
     const _origLoadDataAuth = loadData;
     loadData = async function(){
       const res = await _origLoadDataAuth.apply(this, arguments);
-      await refreshGoogleAuthSession();
+      await refreshSupabaseAuthSession();
       return res;
     };
   }
@@ -8064,7 +8064,7 @@ async function openGonfoodFresh(){
   async function saveShared(){
     const files = [1,2,3].map(n => document.getElementById("b"+n)?.files?.[0] || null);
     try{
-      if(!db) throw new Error("Google Apps Script belum terhubung. Banner belum dapat dibagikan ke semua pengguna.");
+      if(!db) throw new Error("Supabase belum terhubung. Banner belum dapat dibagikan ke semua pengguna.");
       const base = Array.isArray(banners) ? banners.slice(0,3) : [];
       const out = [];
       for(let i=0;i<3;i++){
@@ -8084,11 +8084,11 @@ async function openGonfoodFresh(){
       writeCache(out);
       if(typeof renderBanners === "function") renderBanners();
       if(typeof closeModal === "function") closeModal();
-      alert("Banner Utama berhasil disimpan ke Google Drive dan dapat dilihat semua pengguna setelah halaman dimuat ulang.");
+      alert("Banner Utama berhasil disimpan ke Supabase Storage dan dapat dilihat semua pengguna setelah halaman dimuat ulang.");
     }catch(e){ alert(e.message || String(e)); }
   }
   async function deleteShared(){
-    if(!db) return alert("Google Apps Script belum terhubung.");
+    if(!db) return alert("Supabase belum terhubung.");
     if(!confirm("Hapus semua Banner Utama untuk seluruh pengguna?")) return;
     try{
       const r = await db.from("app_settings").upsert({
@@ -8144,7 +8144,7 @@ async function confirmDriverRegistration(){
  const data={full_name:val('driverName'),phone:val('driverWa'),address:val('driverAddress'),vehicle_type:val('driverVehicle'),area:val('driverArea'),vehicle_info:val('driverPlate'),note:val('driverNote')};
  if(!data.full_name||!data.phone||!data.address||!data.area)return alert('Lengkapi nama, nomor HP, alamat, dan wilayah operasional.');
  if(data.phone.replace(/\D/g,'').length<9)return alert('Nomor HP belum valid.');
- if(!db)return alert('Koneksi Google Apps Script belum tersedia. Pendaftaran belum dikirim.');
+ if(!db)return alert('Koneksi Supabase belum tersedia. Pendaftaran belum dikirim.');
  const btn=document.getElementById('driverSubmitBtn');if(btn){btn.disabled=true;btn.textContent='Mengirim…';}
  try{
   const {error}=await db.from('driver_applications').insert({...data,status:'pending'});
@@ -8160,7 +8160,7 @@ async function ensureDriverAdminPin(){
 }
 async function renderDriverAdminPanel(){
  const host=document.getElementById('gonceDriverAdminPanel');if(!host)return;
- if(!db){host.innerHTML='<div class="notice">Google Apps Script belum terhubung. Periksa konfigurasi aplikasi.</div>';return;}
+ if(!db){host.innerHTML='<div class="notice">Supabase belum terhubung. Periksa konfigurasi aplikasi.</div>';return;}
  if(!await ensureDriverAdminPin()){host.innerHTML='<p class="muted">PIN Admin belum dimasukkan.</p>';return;}
  host.innerHTML='<p class="muted">Memuat data pendaftaran Driver…</p>';
  try{
@@ -8591,7 +8591,7 @@ async function showDriverTransactions(driverId){
 }
 </style>
 <script>
-/* Dashboard Driver GONCE.ID — menggunakan RPC Google Apps Script */
+/* Dashboard Driver GONCE.ID — menggunakan RPC terverifikasi Supabase */
 let gonceDriverSession = null;
 function driverSessionRead(){
  if(gonceDriverSession&&gonceDriverSession.code)return gonceDriverSession;
@@ -8654,7 +8654,7 @@ async function driverLogin(){
  const code=String(document.getElementById('driverLoginCode')?.value||'').trim();
  const pin=String(document.getElementById('driverLoginPin')?.value||'').trim();
  if(!code||!pin)return alert('Masukkan Nomor WhatsApp dan PIN Driver.');
- if(!db)return alert('Koneksi Google Apps Script belum tersedia.');
+ if(!db)return alert('Koneksi Supabase belum tersedia.');
  try{
   // Login pakai nomor WhatsApp terdaftar (atau masih menerima kode GNC bila diisi)
   let data=null, error=null;
@@ -8677,7 +8677,7 @@ async function driverLogin(){
 async function renderDriverDashboard(){
  const s=driverSessionRead();
  if(!s?.code||!s?.pin)return openDriverModal();
- if(!db)return alert('Koneksi Google Apps Script belum tersedia.');
+ if(!db)return alert('Koneksi Supabase belum tersedia.');
  try{
   const {data,error}=await db.rpc('driver_login',{p_driver_code:s.code,p_driver_pin:s.pin,p_login_phone:s.phone||null});
   if(error)throw error;
@@ -8848,7 +8848,7 @@ async function submitDriverChangePin(){
  if(n1!==n2)return alert('PIN baru tidak sama.');
  if(!/^[0-9]{6,12}$/.test(n1))return alert('PIN baru harus 6–12 digit angka.');
  if(oldPin===n1)return alert('PIN baru harus berbeda dari PIN lama.');
- if(!db)return alert('Koneksi Google Apps Script belum tersedia.');
+ if(!db)return alert('Koneksi Supabase belum tersedia.');
  try{
   const {data,error}=await db.rpc('driver_change_pin',{p_driver_code:s.code,p_old_pin:oldPin,p_new_pin:n1});
   if(error)throw error;
@@ -8882,7 +8882,7 @@ window.submitFoodPartnerChangePin=async function(){
  if(n1!==n2)return alert('PIN baru tidak sama.');
  if(!/^[0-9]{6,12}$/.test(n1))return alert('PIN baru harus 6–12 digit angka.');
  if(oldPin===n1)return alert('PIN baru harus berbeda dari PIN lama.');
- if(!db)return alert('Koneksi Google Apps Script belum tersedia.');
+ if(!db)return alert('Koneksi Supabase belum tersedia.');
  try{
   const {error}=await db.rpc('food_partner_change_pin',{p_phone:s.phone,p_old_pin:oldPin,p_new_pin:n1});
   if(error)throw error;
@@ -8913,7 +8913,7 @@ window.addEventListener('pageshow',updateDriverServiceLabel);
 </script>
 
 <script id="gonce-user-wallet-module">
-/* GONCE.ID Akun Pengguna + Goncapay. Menggunakan adapter Google Apps Script `db`. */
+/* GONCE.ID Akun Pengguna + Goncapay. Requires existing Supabase client `db`. */
 (function(){
  const fmt=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
  const safe=s=>typeof esc==='function'?esc(String(s??'')):String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -8933,7 +8933,7 @@ window.addEventListener('pageshow',updateDriverServiceLabel);
     <div class="up-card"><div class="up-profile"><div class="up-avatar" aria-label="Logo Profil Pengguna">👤</div><div style="min-width:0;flex:1"><div class="up-muted">PROFIL PENGGUNA</div><h2 class="up-name">${safe(p.full_name||u.user_metadata?.full_name||'Pengguna')}</h2><div class="up-muted">${safe(p.email||u.email||'')}</div><span class="up-status">● ${p.role==='admin'?'ADMIN GONCE':'PENGGUNA AKTIF'}</span></div></div><div class="up-stats"><div class="up-stat"><span class="up-muted">Nomor WhatsApp</span><b>${safe(p.phone||'-')}</b></div><div class="up-stat"><span class="up-muted">ID Akun</span><b style="font-size:12px">${safe(p.id||u.id)}</b></div></div></div>
     <div class="up-balance"><div class="up-balance-label">Saldo Goncapay</div><div class="up-balance-value">${fmt(s.balance)}</div><button class="up-btn light" onclick="openTopUpModal()">＋ Top Up Saldo</button></div>
     <div class="up-card"><h3 class="up-section-title">Riwayat Transaksi</h3>${hist}</div>
-    <div class="up-row"><button class="up-btn" onclick="window.openGonceUserDashboard()">↻ Perbarui Data</button><button class="up-btn alt" onclick="logoutGoogleAuth();document.getElementById('gonceUserPortal')?.remove()">Keluar Akun</button>${p.role==='admin'?'<button class="up-btn alt" onclick="document.getElementById(\'gonceUserPortal\')?.remove();showAdmin()">Panel Admin</button>':''}</div>`);
+    <div class="up-row"><button class="up-btn" onclick="window.openGonceUserDashboard()">↻ Perbarui Data</button><button class="up-btn alt" onclick="logoutSupabaseAuth();document.getElementById('gonceUserPortal')?.remove()">Keluar Akun</button>${p.role==='admin'?'<button class="up-btn alt" onclick="document.getElementById(\'gonceUserPortal\')?.remove();showAdmin()">Panel Admin</button>':''}</div>`);
   }catch(e){alert('Dashboard belum dapat dimuat: '+(e.message||e));}
  };
  window.openTopUpModal=function(){
@@ -8995,7 +8995,7 @@ window.addEventListener('pageshow',updateDriverServiceLabel);
    <div class="field"><label>Lokasi toko pada peta</label><div class="geo-search"><input id="storeLocationSearch" type="search" autocomplete="off" placeholder="Cari alamat toko…" oninput="searchMapLocation('storeLocationSearch','storeLocationResults',this.value)"><div id="storeLocationResults" class="geo-results"></div></div><div id="storeMap" class="map-picker"></div><small class="geo-attribution">Pencarian lokasi Google Maps</small><small class="map-help">Ketuk peta untuk menandai lokasi toko. Koordinat juga dapat diisi manual.</small><label>Latitude</label><input id="sLat" type="number" step="any" placeholder="-7.25"><label>Longitude</label><input id="sLon" type="number" step="any" placeholder="112.75"><button type="button" class="secondary" onclick="useStoreGPS()">📍 Gunakan GPS Lokasi Toko</button></div>
    <div class="field"><label>Logo toko — pilih gambar dari galeri HP (JPG, PNG, WEBP)</label><input id="sImage" type="file" accept="image/*,.jpg,.jpeg,.png,.webp"><small class="muted">Pilih logo/foto utama toko.</small></div>
    <div class="field"><label>Banner Mitra Food (rasio 2:1)</label><input id="sFoodBanner" type="file" accept="image/*,.jpg,.jpeg,.png,.webp"><small class="muted">Unggah banner khusus toko. Disarankan gambar horizontal 2:1.</small></div>
-   <div class="field"><label>Poster / Daftar Menu Mitra Food (maksimal 10 gambar)</label><input id="sFoodPosters" type="file" accept="image/*,.jpg,.jpeg,.png,.webp" multiple><small class="muted">Unggah poster menu sebagai gambar utuh. File disimpan di Google Drive.</small></div>
+   <div class="field"><label>Poster / Daftar Menu Mitra Food (maksimal 10 gambar)</label><input id="sFoodPosters" type="file" accept="image/*,.jpg,.jpeg,.png,.webp" multiple><small class="muted">Unggah poster menu sebagai gambar utuh. File disimpan di Supabase Storage.</small></div>
    <div class="field"><label>Deskripsi</label><textarea id="sDesc" rows="3" maxlength="500" placeholder="Deskripsi toko, menu unggulan, dan informasi lainnya"></textarea></div>
    <div class="field"><label>Jenis Usaha</label><select id="foodPartnerType"><option value="Warung Makan">Warung Makan</option><option value="Restoran">Restoran</option><option value="Cafe">Cafe</option><option value="Minuman">Minuman</option><option value="Bakery / Kue">Bakery / Kue</option><option value="Lainnya">Lainnya</option></select></div>
    <div class="field"><label>Kota / Kecamatan</label><input id="foodPartnerArea" maxlength="140" placeholder="Contoh: Bojonegoro / Kota"></div>
@@ -9005,7 +9005,7 @@ window.addEventListener('pageshow',updateDriverServiceLabel);
  };
  window.submitFoodPartnerApplication=async function(){
   const v=id=>String(document.getElementById(id)?.value||'').trim();
-  if(typeof db==='undefined'||!db)return alert('Koneksi Google Apps Script belum tersedia.');
+  if(typeof db==='undefined'||!db)return alert('Koneksi Supabase belum tersedia.');
   const data={username:v('foodPartnerUsername'),owner_name:v('foodPartnerOwner'),store_name:v('sName'),phone:v('sWa'),address:v('sAddress'),area:v('foodPartnerArea'),business_type:v('foodPartnerType'),description:v('sDesc'),latitude:v('sLat')?Number(v('sLat')):null,longitude:v('sLon')?Number(v('sLon')):null,status:'pending'};
   if(!data.username||!data.owner_name||!data.store_name||!data.phone||!data.address||!data.area)return alert('Lengkapi Nama Pengguna, Nama Pemilik, Nama Toko, WhatsApp, Alamat, dan Kota/Kecamatan.');
   if(data.phone.replace(/\D/g,'').length<9)return alert('Nomor WhatsApp belum valid.');
@@ -9035,7 +9035,7 @@ window.addEventListener('pageshow',updateDriverServiceLabel);
  };
  window.renderFoodPartnerAdminPanel=async function(){
   const host=document.getElementById('gonceFoodPartnerAdminPanel');if(!host)return;
-  if(typeof db==='undefined'||!db){host.innerHTML='<p class="notice">Google Apps Script belum terhubung.</p>';return;}
+  if(typeof db==='undefined'||!db){host.innerHTML='<p class="notice">Supabase belum terhubung.</p>';return;}
   if(typeof ensureDriverAdminPin==='function'&&!await ensureDriverAdminPin()){host.innerHTML='<p class="muted">PIN Admin belum dimasukkan.</p>';return;}
   host.innerHTML='<p class="muted">Memuat pendaftaran Mitra Food…</p>';
   try{const {data,error}=await db.rpc('admin_list_food_partner_applications',{p_admin_pin:gonceDriverAdminPin});if(error)throw error;const rows=Array.isArray(data)?data:[];const pending=rows.filter(x=>x.status==='pending');
@@ -9043,7 +9043,6 @@ window.addEventListener('pageshow',updateDriverServiceLabel);
    ${rows.length?rows.map(x=>`<article class="panel" style="padding:14px;margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>${esc(x.store_name||'-')}</b><span class="badge">${x.status==='pending'?'Menunggu':x.status==='approved'?'Disetujui':'Ditolak'}</span></div><p class="muted">Pemilik: ${esc(x.owner_name||'-')} · Pengguna: ${esc(x.username||'-')}</p><p>WhatsApp: ${esc(x.phone||'-')} · ${esc(x.area||'-')}</p><p>Jenis usaha: ${esc(x.business_type||'-')}</p><p>Alamat: ${esc(x.address||'-')}</p><p>Koordinat: ${x.latitude??'-'}, ${x.longitude??'-'}</p><p>Deskripsi: ${esc(x.description||'-')}</p>${x.logo_url?`<p><b>Logo toko</b><br><img src="${esc(x.logo_url)}" alt="Logo toko" style="width:100px;height:100px;object-fit:contain;background:white;border-radius:12px"></p>`:''}${x.food_banner_url?`<p><b>Banner toko</b><br><img src="${esc(x.food_banner_url)}" alt="Banner toko" style="width:100%;max-width:360px;aspect-ratio:2/1;object-fit:cover;border-radius:12px"></p>`:''}${Array.isArray(x.food_poster_urls)&&x.food_poster_urls.length?`<p><b>Poster menu (${x.food_poster_urls.length})</b></p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${x.food_poster_urls.map(u=>`<img src="${esc(u)}" alt="Poster menu" style="width:100%;border-radius:10px">`).join('')}</div>`:''}${x.status==='pending'?`<div class="field"><label>Alasan penolakan (jika ditolak)</label><input id="foodPartnerReason_${x.id}" maxlength="300" placeholder="Opsional"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="reviewFoodPartnerApplication('${x.id}','approved')">Setujui &amp; Tambahkan ke Kelola Toko</button><button class="danger" onclick="reviewFoodPartnerApplication('${x.id}','rejected')">Tolak</button></div>`:''}${x.status==='approved'?`<p class="muted">ID Toko: ${esc(x.store_id||'-')} · Sudah masuk Kelola Toko dan tampil di Icon Food</p><button class="secondary" onclick="setAdminTab('katalog');storeForm('${x.store_id}')">Edit Toko di Kelola Toko</button>`:''}${x.status==='rejected'?`<p class="muted">Alasan: ${esc(x.rejection_reason||'-')}</p>`:''}</article>`).join(''):'<div class="empty">Belum ada pendaftaran Mitra Food.</div>'}`;
   }catch(e){host.innerHTML=`<div class="notice">Gagal memuat pendaftaran: ${esc(e.message||String(e))}<br>Jalankan migrasi Mitra Food terbaru dan pastikan setup Driver Admin tersedia.</div>`;gonceDriverAdminPin='';}
  };
- window.resetFoodPartnerPin=async function(id){const pin=prompt('Masukkan PIN baru Mitra Food (6–12 angka):')||'';if(!/^\d{6,12}$/.test(pin))return alert('PIN harus 6–12 angka.');if(!confirm('Atur ulang PIN login Mitra Food ini?'))return;try{const {error}=await db.rpc('admin_reset_food_partner_pin',{p_admin_pin:gonceDriverAdminPin,p_application_id:id,p_new_pin:pin});if(error)throw error;alert('PIN Mitra Food berhasil diatur ulang. Berikan PIN baru kepada pemilik.');}catch(e){alert('Gagal mengatur ulang PIN: '+(e.message||e));}};
  window.reviewFoodPartnerApplication=async function(id,decision){const reason=String(document.getElementById('foodPartnerReason_'+id)?.value||'').trim();if(!confirm(decision==='approved'?'Setujui Mitra Food dan tambahkan data lengkapnya ke Kelola Toko serta Icon Food?':'Tolak pendaftaran Mitra Food ini?'))return;try{const {error}=await db.rpc('admin_review_food_partner_application',{p_admin_pin:gonceDriverAdminPin,p_application_id:id,p_decision:decision,p_rejection_reason:reason});if(error)throw error;alert(decision==='approved'?'Mitra Food disetujui. Data toko lengkap telah ditambahkan ke Kelola Toko dan Icon Food. Admin tetap dapat mengubahnya melalui Edit Toko.':'Pendaftaran Mitra Food ditolak.');await window.renderFoodPartnerAdminPanel();if(decision==='approved'){await loadData();}}catch(e){alert('Gagal memproses pendaftaran: '+(e.message||String(e)));}};
  const prior=window.renderAdminPage;
  if(typeof prior==='function')window.renderAdminPage=async function(){const result=await prior.apply(this,arguments);const nav=document.querySelector('#adminContent .gonce-admin-nav');if(nav&&!nav.querySelector('[data-admin-tab="food-partner"]')){const b=document.createElement('button');b.type='button';b.className='gonce-admin-tab';b.dataset.adminTab='food-partner';b.textContent='Pendaftaran Mitra Food';b.onclick=()=>{setAdminTab('food-partner');renderFoodPartnerAdminPanel();};nav.appendChild(b);}let sec=document.getElementById('gonceFoodPartnerAdminSection');if(!sec){sec=document.createElement('section');sec.id='gonceFoodPartnerAdminSection';sec.className='section';sec.dataset.adminGroup='food-partner';sec.innerHTML='<div class="adminhead"><div><h2>Pendaftaran Mitra Food</h2><span class="muted">Periksa formulir lengkap toko, setujui atau tolak pendaftaran.</span></div><button class="secondary" onclick="renderFoodPartnerAdminPanel()">Perbarui</button></div><div id="gonceFoodPartnerAdminPanel"></div>';document.getElementById('adminContent')?.appendChild(sec);}if(activeAdminTab==='food-partner')renderFoodPartnerAdminPanel();return result;};
@@ -9114,7 +9113,7 @@ window.addEventListener('pageshow',updateDriverServiceLabel);
   const name=$('foodPartnerApplicantName')?.value.trim(),phone=$('foodPartnerApplicantPhone')?.value.trim();
   if(!name||!phone)return alert('Nama dan nomor WhatsApp wajib diisi.');
   if(phone.replace(/\D/g,'').length<9)return alert('Nomor WhatsApp belum valid.');
-  if(typeof db==='undefined'||!db)return alert('Koneksi Google Apps Script belum tersedia.');
+  if(typeof db==='undefined'||!db)return alert('Koneksi Supabase belum tersedia.');
   const btn=$('foodPartnerApplyBtn');if(btn){btn.disabled=true;btn.textContent='Mengirim…';}
   try{const {error}=await db.from('food_partner_applications').insert({applicant_name:name,phone:phone,status:'pending'});if(error)throw error;
    showModal(`<div style="text-align:center;padding:20px"><div style="font-size:46px">✅</div><h2>Pendaftaran Terkirim</h2><p>Terima kasih, ${esc(name)}. Pendaftaran Anda sedang menunggu konfirmasi Admin GONCE. Formulir data toko baru dapat dibuka setelah disetujui.</p><button onclick="closeModal()">Tutup</button></div>`);
@@ -9171,8 +9170,7 @@ window.addEventListener('pageshow',updateDriverServiceLabel);
  window.foodPartnerLogout=function(){window.gonceFoodPartnerSession=null;driverPortalClose();openDriverModal();};
 
  // Admin queue: approve/reject first-stage applications. Admin sets a temporary PIN for approved partner.
- window.renderFoodPartnerAdminPanel=async function(){const host=$('gonceFoodPartnerAdminPanel');if(!host)return;if(!db){host.innerHTML='<p class="notice">Google Apps Script belum terhubung.</p>';return;}if(typeof ensureDriverAdminPin==='function'&&!await ensureDriverAdminPin()){host.innerHTML='<p class="muted">PIN Admin belum dimasukkan.</p>';return;}host.innerHTML='<p>Memuat antrean pendaftaran…</p>';try{const {data,error}=await db.rpc('admin_list_food_partner_applications',{p_admin_pin:gonceDriverAdminPin});if(error)throw error;const rows=Array.isArray(data)?data:[];host.innerHTML=`<div class="stats"><div class="stat"><span>Menunggu</span><b>${rows.filter(x=>x.status==='pending').length}</b></div><div class="stat"><span>Disetujui</span><b>${rows.filter(x=>x.status==='approved').length}</b></div><div class="stat"><span>Ditolak</span><b>${rows.filter(x=>x.status==='rejected').length}</b></div></div><button class="secondary" onclick="renderFoodPartnerAdminPanel()">↻ Perbarui</button>${rows.map(x=>`<article class="panel" style="padding:14px;margin:10px 0"><b>${esc(x.applicant_name||'-')}</b><p>WhatsApp: <b>${esc(x.phone||'-')}</b></p><p class="muted">${new Date(x.created_at).toLocaleString('id-ID')}</p><span class="badge">${x.status==='pending'?'Menunggu':x.status==='approved'?'Disetujui':'Ditolak'}</span>${x.status==='pending'?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button onclick="reviewFoodPartnerApplication('${x.id}','approved')">Setujui</button><button class="danger" onclick="reviewFoodPartnerApplication('${x.id}','rejected')">Tolak</button></div>`:''}${x.status==='approved'?`<p class="muted">PIN mitra sudah dibuat. Toko: ${esc(x.store_name||'Belum melengkapi data toko')}</p><button type="button" class="secondary" onclick="resetFoodPartnerPin('${x.id}')">Atur Ulang PIN Mitra</button>`:''}${x.status==='rejected'?`<p class="muted">Alasan: ${esc(x.rejection_reason||'-')}</p>`:''}</article>`).join('')||'<p class="empty">Belum ada pendaftaran.</p>'}`;}catch(e){host.innerHTML=`<div class="notice">Gagal memuat antrean: ${esc(e.message||e)}</div>`;}};
- window.resetFoodPartnerPin=async function(id){const pin=prompt('Masukkan PIN baru Mitra Food (6–12 angka):')||'';if(!/^\d{6,12}$/.test(pin))return alert('PIN harus 6–12 angka.');if(!confirm('Atur ulang PIN login Mitra Food ini?'))return;try{const {error}=await db.rpc('admin_reset_food_partner_pin',{p_admin_pin:gonceDriverAdminPin,p_application_id:id,p_new_pin:pin});if(error)throw error;alert('PIN Mitra Food berhasil diatur ulang. Berikan PIN baru kepada pemilik.');}catch(e){alert('Gagal mengatur ulang PIN: '+(e.message||e));}};
+ window.renderFoodPartnerAdminPanel=async function(){const host=$('gonceFoodPartnerAdminPanel');if(!host)return;if(!db){host.innerHTML='<p class="notice">Supabase belum terhubung.</p>';return;}if(typeof ensureDriverAdminPin==='function'&&!await ensureDriverAdminPin()){host.innerHTML='<p class="muted">PIN Admin belum dimasukkan.</p>';return;}host.innerHTML='<p>Memuat antrean pendaftaran…</p>';try{const {data,error}=await db.rpc('admin_list_food_partner_applications',{p_admin_pin:gonceDriverAdminPin});if(error)throw error;const rows=Array.isArray(data)?data:[];host.innerHTML=`<div class="stats"><div class="stat"><span>Menunggu</span><b>${rows.filter(x=>x.status==='pending').length}</b></div><div class="stat"><span>Disetujui</span><b>${rows.filter(x=>x.status==='approved').length}</b></div><div class="stat"><span>Ditolak</span><b>${rows.filter(x=>x.status==='rejected').length}</b></div></div><button class="secondary" onclick="renderFoodPartnerAdminPanel()">↻ Perbarui</button>${rows.map(x=>`<article class="panel" style="padding:14px;margin:10px 0"><b>${esc(x.applicant_name||'-')}</b><p>WhatsApp: <b>${esc(x.phone||'-')}</b></p><p class="muted">${new Date(x.created_at).toLocaleString('id-ID')}</p><span class="badge">${x.status==='pending'?'Menunggu':x.status==='approved'?'Disetujui':'Ditolak'}</span>${x.status==='pending'?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button onclick="reviewFoodPartnerApplication('${x.id}','approved')">Setujui</button><button class="danger" onclick="reviewFoodPartnerApplication('${x.id}','rejected')">Tolak</button></div>`:''}${x.status==='approved'?`<p class="muted">PIN mitra sudah dibuat. Toko: ${esc(x.store_name||'Belum melengkapi data toko')}</p>`:''}${x.status==='rejected'?`<p class="muted">Alasan: ${esc(x.rejection_reason||'-')}</p>`:''}</article>`).join('')||'<p class="empty">Belum ada pendaftaran.</p>'}`;}catch(e){host.innerHTML=`<div class="notice">Gagal memuat antrean: ${esc(e.message||e)}</div>`;}};
  window.reviewFoodPartnerApplication=async function(id,decision){let reason='';let initialPin='';if(decision==='approved'){initialPin=prompt('Buat PIN awal Mitra Food (6–12 angka). Berikan PIN ini kepada pemilik setelah disetujui:')||'';if(!/^[0-9]{6,12}$/.test(initialPin))return alert('PIN harus 6–12 angka. Persetujuan dibatalkan.');}else{reason=prompt('Alasan penolakan (opsional):')||'';}if(!confirm(decision==='approved'?'Setujui pendaftaran dan aktifkan akses Dashboard Mitra Food?':'Tolak pendaftaran Mitra Food?'))return;try{const {error}=await db.rpc('admin_review_food_partner_application',{p_admin_pin:gonceDriverAdminPin,p_application_id:id,p_decision:decision,p_rejection_reason:reason,p_initial_pin:initialPin});if(error)throw error;alert(decision==='approved'?'Pendaftaran disetujui. Berikan nomor WhatsApp dan PIN awal kepada Mitra. Mitra dapat login dan melengkapi data tokonya.':'Pendaftaran ditolak.');await renderFoodPartnerAdminPanel();}catch(e){alert('Gagal memproses pendaftaran: '+(e.message||e));}};
 
  // Add Admin tab for central WhatsApp order number.
@@ -9261,7 +9259,7 @@ window.saveGoogleMapsSettings=async function(){
   const key=String(input?.value||'').trim();
   if(!key)return alert('Masukkan Google Maps API Key terlebih dahulu.');
   if(!/^AIza[\w-]{20,}$/.test(key))return alert('Format API Key tampaknya tidak sesuai. Periksa kembali key dari Google Cloud Console.');
-  if(typeof db==='undefined'||!db)return alert('Google Apps Script belum terhubung.');
+  if(typeof db==='undefined'||!db)return alert('Supabase belum terhubung.');
   const btn=document.getElementById('gonceSaveMapsKeyBtn');if(btn){btn.disabled=true;btn.textContent='Menyimpan…';}
   try{
    const {error}=await db.from('app_settings').upsert({key:MAP_SETTING_KEY,value:key,updated_at:new Date().toISOString()},{onConflict:'key'});
@@ -9301,7 +9299,7 @@ window.saveGoogleMapsSettings=async function(){
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="secondary" onclick="renderAdminMapsPreview()">Tampilkan Peta Preview</button></div>
 <div id="gonceAdminMapsPreview" style="width:100%;height:320px;margin-top:10px;border-radius:12px;background:#eee;display:flex;align-items:center;justify-content:center;color:#666">Peta preview belum ditampilkan. Pencet tombol di atas.</div><p id="gonceMapsTestStatus" class="notice" aria-live="polite">${window.gonceGoogleMapsReady?'Google Maps sudah aktif pada perangkat ini.':window.gonceGoogleMapsKey?'API Key tersimpan. Uji koneksi jika peta belum tampil.':'API Key belum diatur.'}</p>
    <p id="gonceMapsTestStatus" class="notice" aria-live="polite">API Key tersimpan. Uji koneksi jika peta belum tampil.</p><div class="notice"><b>API Google Cloud yang perlu diaktifkan:</b><br>Maps JavaScript API, Places API (New atau Places API sesuai project), dan Geocoding API. Untuk perhitungan rute/ETA jalan, aktifkan Routes API. Pastikan Billing aktif.</div>
-   <div class="notice"><b>Keamanan penting:</b> API Key untuk peta browser memang dapat terlihat oleh pengunjung. Batasi Application restrictions ke HTTP referrers (website GONCE.ID dan domain GitHub Pages yang digunakan), lalu batasi API restrictions hanya ke API Google Maps yang diperlukan. Jangan gunakan Service Account key atau kredensial rahasia di sini.</div>
+   <div class="notice"><b>Keamanan penting:</b> API Key untuk peta browser memang dapat terlihat oleh pengunjung. Batasi Application restrictions ke HTTP referrers (website GONCE.ID dan domain GitHub Pages yang digunakan), lalu batasi API restrictions hanya ke API Google Maps yang diperlukan. Jangan gunakan Service Account key atau Supabase Service Role Key di sini.</div>
    <p class="muted">Penyimpanan menggunakan baris <code>app_settings</code> dengan key <code>google_maps_api_key</code>; tidak memerlukan tabel baru jika tabel app_settings yang digunakan aplikasi saat ini tetap tersedia.</p>
   </div>`;
  };
@@ -9343,7 +9341,7 @@ window.saveGoogleMapsSettings=async function(){
   try{const geocoder=new google.maps.Geocoder();const response=await geocoder.geocode({location:{lat:Number(lat),lng:Number(lon)}});return response.results?.[0]?.formatted_address||'';}catch(e){return '';}
  };
 
- // Load key after the website sudah menginisialisasi koneksi Google Apps Script.
+ // Load key after the existing app has initialized its Supabase client.
  let attempts=0;
  const waitForDb=setInterval(()=>{
   attempts++;
@@ -9988,11 +9986,11 @@ function updateFoodPosterSlideState() {
     const s = typeof driverSessionRead === "function" ? driverSessionRead() : window.gonceDriverSession;
     if (!s?.code || !s?.pin) return false;
     let client = window.db || (typeof db !== "undefined" ? db : null);
-    if (!client && typeof setGoogleAppsScriptClient === "function") {
-      try { setGoogleAppsScriptClient(); } catch (_) {}
+    if (!client && typeof setSupabaseClient === "function") {
+      try { setSupabaseClient(); } catch (_) {}
       client = window.db || (typeof db !== "undefined" ? db : null);
     }
-    if (!client) throw new Error("Koneksi Google Apps Script belum tersedia. Muat ulang halaman.");
+    if (!client) throw new Error("Koneksi Supabase belum tersedia. Muat ulang halaman.");
     const nextOnline = Boolean(isOnline);
     const hasLat = lat !== null && lat !== undefined && Number.isFinite(Number(lat));
     const hasLon = lon !== null && lon !== undefined && Number.isFinite(Number(lon));
@@ -10169,7 +10167,7 @@ function updateFoodPosterSlideState() {
     try {
       await syncDriverPresenceToCloud(true, null, null);
     } catch (err) {
-      applyDriverOnlineVisualState(false, "Gagal menyimpan status ke server: " + (err?.message || "Periksa migrasi database Google Sheets (SQL_PETA_DRIVER_ADMIN.sql)."));
+      applyDriverOnlineVisualState(false, "Gagal menyimpan status ke server: " + (err?.message || "Periksa migrasi SQL Supabase (SQL_PETA_DRIVER_ADMIN.sql)."));
       return;
     }
 
@@ -10647,8 +10645,8 @@ function updateFoodPosterSlideState() {
     if (listEl) {
       if (!list.length) {
         listEl.innerHTML = `<div class="notice" style="margin:0">
-          Belum ada data Driver terdaftar terbaca. Jalankan setup Google Apps Script terbaru lalu klik <b>Perbarui Peta</b>.
-          <div style="margin-top:8px"><button type="button" class="secondary" style="padding:6px 10px;border-radius:8px;font-size:12px;font-weight:800" onclick="copyDriverAdminRpcSql()">Salin Kode database Google Sheets</button></div>
+          Belum ada data Driver terdaftar terbaca. Jalankan file <b>SQL_PETA_DRIVER_ADMIN.sql</b> di Supabase SQL Editor lalu klik <b>Perbarui Peta</b>.
+          <div style="margin-top:8px"><button type="button" class="secondary" style="padding:6px 10px;border-radius:8px;font-size:12px;font-weight:800" onclick="copyDriverAdminRpcSql()">Salin Kode SQL Supabase</button></div>
         </div>`;
       } else {
         listEl.innerHTML = list.map((d) => {
@@ -10683,7 +10681,7 @@ function updateFoodPosterSlideState() {
   }
 
   window.copyDriverAdminRpcSql = function () {
-    alert("Pastikan sheet Drivers dan konfigurasi Google Apps Script sudah dibuat.");
+    alert("Jalankan file SQL_PETA_DRIVER_ADMIN.sql dari paket GONCE.ID di Supabase SQL Editor.");
   };
 
   function initAdminFleetMap(drivers) {

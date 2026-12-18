@@ -3264,46 +3264,12 @@ function getSupabaseConfig(){
  if(/^https:\/\/[^\s]+\.supabase\.co$/.test(url) && key && !url.includes("MASUKKAN_") && !key.includes("MASUKKAN_")) return {url,key};
  return null;
 }
-function configured(){return !!getSupabaseConfig()}
-function setSupabaseClient(){
- const c=getSupabaseConfig();
- if(!c){db=null;window.db=null;return false}
- if(!window.supabase || typeof window.supabase.createClient!=="function"){
-  db=null;window.db=null;
-  throw new Error("Library Supabase gagal dimuat. Periksa koneksi internet atau pemblokir CDN, lalu muat ulang halaman.");
- }
- db=window.supabase.createClient(c.url,c.key,{
-  auth:{
-   persistSession:true,
-   autoRefreshToken:true,
-   detectSessionInUrl:true
-  }
- });
- window.db = db;
- return true;
-}
-function showConnectionNotice(message,ok=false){
- const el=document.getElementById("connectionNotice");
- if(!el)return;
- if(ok){el.classList.add("hidden");el.textContent="";return;}
- el.classList.remove("hidden");
- el.innerHTML=`<b>Koneksi database belum berhasil.</b><br>${esc(message||"Periksa konfigurasi Supabase dan jalankan SQL terbaru.")}<br><button type="button" class="secondary" style="margin-top:8px" onclick="retrySupabaseConnection()">Coba Hubungkan Lagi</button>`;
-}
-async function retrySupabaseConnection(){
- const el=document.getElementById("connectionNotice");
- if(el){el.classList.remove("hidden");el.textContent="Menghubungkan ke Supabase…";}
- try{
-  setSupabaseClient();
-  const result=await loadData();
-  if(!result.ok)throw result.error||new Error("Database tidak dapat membaca data.");
-  showConnectionNotice("",true);
-  render();
-  if(!document.getElementById("adminView")?.classList.contains("hidden"))await renderAdminPage();
-  alert("Koneksi Supabase berhasil. Data terbaru sudah dimuat.");
- }catch(error){
-  showConnectionNotice(error?.message||String(error));
- }
-}
+
+var db={from:function(table){var get=function(){try{return JSON.parse(localStorage.getItem('gonce_'+table)||'[]')}catch(e){return[]}};var save=function(a){localStorage.setItem('gonce_'+table,JSON.stringify(a))};var q={data:get(),error:null};q.eq=function(){return q};q.order=function(){return q};q.maybeSingle=async function(){var a=get();return{data:a[0]||null,error:null}};q.single=async function(){var a=get();return{data:a[0]||null,error:null}};return{select:function(){return q},insert:async function(v){var a=get();var r=Array.isArray(v)?v[0]:v;r.id=r.id||('id_'+Date.now());a.push(r);save(a);return{data:r,error:null}},upsert:async function(v){var a=get();var r=Array.isArray(v)?v[0]:v;var i=-1;for(var k=0;k<a.length;k++){if(a[k].key===r.key||a[k].id===r.id){i=k;break}}if(i>=0){a[i]=Object.assign(a[i],r)}else{a.push(r)}save(a);return{data:r,error:null}},update:function(v){return{eq:async function(){var a=get();if(a[0]){Object.assign(a[0],v);save(a)}return{data:a[0]||null,error:null}}}},delete:function(){return{eq:async function(){return{error:null}},gte:async function(){return{error:null}},not:async function(){return{error:null}}}}}}},rpc:async function(){return{data:[],error:null}},auth:{getSession:async function(){return{data:[STRIPPED] signInWithPassword:async function(){return{data:{user:null},error:{message:'Gunakan login Admin lokal'}}},signUp:async function(){return{data:{},error:null}},signOut:async function(){}}};
+function setSupabaseClient(){return true}
+function configured(){return true}
+function showConnectionNotice(){}
+async function retrySupabaseConnection(){var el=document.getElementById("connectionNotice");if(el)el.classList.add("hidden");render();}
 
 
 function fileToJpeg(file,maxSide=1000,quality=.78){

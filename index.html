@@ -2,6 +2,37 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
+    <script>
+(function(){
+  // Hanya jalan di link resmi Bosku
+  if (location.protocol === 'file:' ||
+      location.hostname !== 'gonceindonesia.github.io') {
+    document.documentElement.innerHTML =
+      '<body style="background:#111;color:#fff;font-family:sans-serif;text-align:center;padding-top:40vh">' +
+      '<h2>Akses Ditolak</h2><p>Aplikasi ini tidak bisa dibuka dari file download.</p></body>';
+    throw new Error('Blocked');
+  }
+
+  // Matikan klik kanan + shortcut lihat source
+  document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'F12' ||
+        (e.ctrlKey && e.shiftKey && ['I','J','C'].indexOf(e.key.toUpperCase()) > -1) ||
+        (e.ctrlKey && ['U','S'].indexOf(e.key.toUpperCase()) > -1)) {
+      e.preventDefault();
+    }
+  });
+
+  // DevTools dibuka, halaman dikosongkan
+  setInterval(function(){
+    var t = Date.now();
+    debugger;
+    if (Date.now() - t > 100) {
+      document.body.innerHTML = '<h2 style="text-align:center;margin-top:40vh">Terdeteksi inspect. Halaman ditutup.</h2>';
+    }
+  }, 1000);
+})();
+</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gonce - Layanan Ojek Online Modern</title>
     <!-- Tailwind CSS -->

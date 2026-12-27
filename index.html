@@ -13300,3 +13300,173 @@ setInterval(function(){
   console.log('Gonce FIX v3: voucher permanen + aktivitas pesanan + hapus demo');
 })();
 </script>
+<script>
+/* ===== HAPUS VOUCHER MANUAL (ADMIN) ===== */
+(function(){
+  var TOMB='gonce_deleted_ids_v1';
+  function tomb(){try{return JSON.parse(localStorage.getItem(TOMB)||'{}')}catch(e){return{}}}
+  function saveTomb(t){try{localStorage.setItem(TOMB,JSON.stringify(t))}catch(e){}}
+
+  window.hapusVoucherManual=function(code){
+    code=String(code||'').trim().toUpperCase();
+    if(!code)return;
+    if(!confirm('Hapus voucher '+code+'? Voucher ini hilang dari Promo dan dari akun pengguna.'))return;
+    if(typeof vouchers!=='undefined'&&Array.isArray(vouchers)){
+      vouchers=vouchers.filter(function(v){return String(v.code||'').toUpperCase()!==code});
+      window.vouchers=vouchers;
+    }
+    var t=tomb(); t.voucher=t.voucher||[];
+    if(t.voucher.indexOf(code)<0)t.voucher.push(code);
+    saveTomb(t);
+    try{
+      var mine=JSON.parse(localStorage.getItem('gonce_my_claimed_vouchers')||'[]');
+      localStorage.setItem('gonce_my_claimed_vouchers',JSON.stringify(mine.filter(function(c){return String(c).toUpperCase()!==code})));
+      var map=JSON.parse(localStorage.getItem('gonce_user_vouchers')||'{}');
+      Object.keys(map).forEach(function(k){map[k]=(map[k]||[]).filter(function(c){return String(c).toUpperCase()!==code})});
+      localStorage.setItem('gonce_user_vouchers',JSON.stringify(map));
+      var d=JSON.parse(localStorage.getItem('gonce_sync_state_v1')||'{}');
+      if(Array.isArray(d.vouchers))d.vouchers=d.vouchers.filter(function(v){return String(v.code||'').toUpperCase()!==code});
+      d.deletedIds=t;
+      localStorage.setItem('gonce_sync_state_v1',JSON.stringify(d));
+    }catch(e){}
+    if(typeof state!=='undefined'&&state&&state.appliedVoucher&&String(state.appliedVoucher.code||'').toUpperCase()===code)state.appliedVoucher=null;
+    try{if(typeof saveSharedStateToLocal==='function')saveSharedStateToLocal()}catch(e){}
+    try{if(typeof pushSharedStateToServer==='function')pushSharedStateToServer()}catch(e){}
+    if(typeof renderAdminVouchers==='function')renderAdminVouchers();
+    if(typeof renderPromos==='function')renderPromos();
+    if(typeof renderProfileVouchers==='function')renderProfileVouchers();
+    if(typeof showToast==='function')showToast('Voucher '+code+' dihapus','success');
+    setTimeout(pasangTombolHapus,100);
+  };
+
+  function pasangTombolHapus(){
+    var list=document.getElementById('admin-voucher-list');
+    if(!list)return;
+    Array.prototype.forEach.call(list.children,function(card){
+      if(card.querySelector('.btn-hapus-voucher'))return;
+      var badge=card.querySelector('span');
+      var code=badge?badge.textContent.trim().toUpperCase():'';
+      if(!code)return;
+      var btn=document.createElement('button');
+      btn.type='button';
+      btn.className='btn-hapus-voucher';
+      btn.textContent='🗑 Hapus Voucher '+code;
+      btn.style.cssText='width:100%;margin-top:8px;padding:10px;border-radius:12px;background:#DC2626;color:#fff;font-size:12px;font-weight:800;border:none;cursor:pointer';
+      btn.onclick=function(){hapusVoucherManual(code)};
+      card.appendChild(btn);
+    });
+  }
+  window.pasangTombolHapus=pasangTombolHapus;
+
+  var list=document.getElementById('admin-voucher-list');
+  if(list&&window.MutationObserver){
+    new MutationObserver(function(){pasangTombolHapus()}).observe(list,{childList:true});
+  }
+  setInterval(pasangTombolHapus,1500);
+  pasangTombolHapus();
+
+  /* Kode yang pernah dihapus boleh dibuat lagi */
+  if(typeof window.addAdminVoucher==='function'&&!window.addAdminVoucher.__hapusFix){
+    var _add=window.addAdminVoucher;
+    window.addAdminVoucher=function(e){
+      var el=document.getElementById('admin-voucher-code');
+      var code=el?el.value.trim().toUpperCase():'';
+      if(code){var t=tomb();if(Array.isArray(t.voucher))t.voucher=t.voucher.filter(function(c){return String(c).toUpperCase()!==code});saveTomb(t);}
+      var r=_add.apply(this,arguments);
+      setTimeout(pasangTombolHapus,200);
+      return r;
+    };
+    window.addAdminVoucher.__hapusFix=true;
+  }
+})();
+</script>
+<script>
+/* ===== AKTIVITAS PENGGUNA TERSIMPAN PERMANEN ===== */
+(function(){
+  var KEY='gonce_aktivitas_saya_v1';
+  function baca(){try{var d=JSON.parse(localStorage.getItem(KEY)||'{}');return{orders:Array.isArray(d.orders)?d.orders:[],topups:Array.isArray(d.topups)?d.topups:[]}}catch(e){return{orders:[],topups:[]}}}
+  function tulis(d){try{localStorage.setItem(KEY,JSON.stringify({orders:d.orders.slice(0,100),topups:d.topups.slice(0,100)}))}catch(e){}}
+  function gabung(list,baru){
+    (baru||[]).forEach(function(o){
+      if(!o||!o.id)return;
+      var i=list.findIndex(function(x){return String(x.id)===String(o.id)});
+      if(i>=0)list[i]=Object.assign({},list[i],o);else list.unshift(o);
+    });
+    return list;
+  }
+  function simpan(){
+    var d=baca();
+    try{if(typeof getUserActivityOrders==='function')gabung(d.orders,getUserActivityOrders())}catch(e){}
+    try{if(typeof adminOrders!=='undefined')gabung(d.orders,adminOrders)}catch(e){}
+    try{if(typeof state!=='undefined'&&state){if(state.activeOrder)gabung(d.orders,[state.activeOrder]);gabung(d.orders,state.orderHistory||[])}}catch(e){}
+    try{if(typeof orderHistory!=='undefined')gabung(d.orders,orderHistory)}catch(e){}
+    try{gabung(d.orders,JSON.parse(localStorage.getItem('gonce_food_order_history')||'[]'))}catch(e){}
+    try{if(typeof adminTopupRequests!=='undefined')gabung(d.topups,adminTopupRequests)}catch(e){}
+    try{if(typeof adminTopupHistory!=='undefined')gabung(d.topups,adminTopupHistory.map(function(r){return Object.assign({status:'approved'},r)}))}catch(e){}
+    d.orders.sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)});
+    tulis(d);
+    return d;
+  }
+  function pulihkan(){
+    var d=baca();
+    try{
+      if(typeof state!=='undefined'&&state){
+        if(!Array.isArray(state.orderHistory))state.orderHistory=[];
+        gabung(state.orderHistory,d.orders);
+      }
+    }catch(e){}
+    try{
+      if(typeof orderHistory!=='undefined'&&Array.isArray(orderHistory)){
+        var ada={};orderHistory.forEach(function(o){ada[String(o.id)]=1});
+        d.orders.forEach(function(o){if(!ada[String(o.id)])orderHistory.push(o)});
+      }
+    }catch(e){}
+    try{
+      if(typeof adminTopupRequests!=='undefined'&&Array.isArray(adminTopupRequests)){
+        gabung(adminTopupRequests,d.topups);
+      }
+    }catch(e){}
+  }
+  window.simpanAktivitasSaya=simpan;
+
+  /* Aktivitas selalu membaca dari brankas juga */
+  if(typeof window.getUserActivityOrders==='function'&&!window.getUserActivityOrders.__brankas){
+    var _get=window.getUserActivityOrders;
+    window.getUserActivityOrders=function(){
+      var hasil=_get.apply(this,arguments);
+      var map={};
+      baca().orders.forEach(function(o){if(o&&o.id)map[String(o.id)]=o});
+      (hasil||[]).forEach(function(o){if(o&&o.id)map[String(o.id)]=Object.assign({},map[String(o.id)]||{},o)});
+      return Object.values(map).map(function(o){
+        var st=String(o.status||'baru').toLowerCase();
+        if(st==='whatsapp'||st==='wa'||st==='dikirim')st='baru';
+        if(st==='done'||st==='completed'||st==='finish')st='selesai';
+        o.status=st;
+        if(!o.createdAt)o.createdAt=o.date?Date.parse(o.date)||Date.now():Date.now();
+        return o;
+      });
+    };
+    window.getUserActivityOrders.__brankas=true;
+  }
+
+  /* Simpan otomatis sesudah pesan / topup */
+  ['startOrderSimulation','submitFoodOrderToWA','submitTopUpRequest','confirmTopUpRequest','pushAdminOrderFromActive'].forEach(function(nama){
+    if(typeof window[nama]==='function'&&!window[nama].__simpanAkt){
+      var asli=window[nama];
+      window[nama]=function(){
+        var r=asli.apply(this,arguments);
+        setTimeout(function(){simpan();pulihkan();if(typeof renderActivity==='function')renderActivity()},400);
+        setTimeout(simpan,1500);
+        return r;
+      };
+      window[nama].__simpanAkt=true;
+    }
+  });
+
+  pulihkan();
+  [600,1600,3200,5000].forEach(function(ms){setTimeout(function(){pulihkan();simpan();if(typeof renderActivity==='function')renderActivity()},ms)});
+  setInterval(function(){simpan()},3000);
+  window.addEventListener('beforeunload',simpan);
+  document.addEventListener('visibilitychange',function(){if(document.hidden)simpan();else pulihkan()});
+})();
+</script>

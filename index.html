@@ -2,37 +2,6 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <script>
-(function(){
-  // Hanya jalan di link resmi Bosku
-  if (location.protocol === 'file:' ||
-      location.hostname !== 'gonceindonesia.github.io') {
-    document.documentElement.innerHTML =
-      '<body style="background:#111;color:#fff;font-family:sans-serif;text-align:center;padding-top:40vh">' +
-      '<h2>Akses Ditolak</h2><p>Aplikasi ini tidak bisa dibuka dari file download.</p></body>';
-    throw new Error('Blocked');
-  }
-
-  // Matikan klik kanan + shortcut lihat source
-  document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
-  document.addEventListener('keydown', function(e){
-    if (e.key === 'F12' ||
-        (e.ctrlKey && e.shiftKey && ['I','J','C'].indexOf(e.key.toUpperCase()) > -1) ||
-        (e.ctrlKey && ['U','S'].indexOf(e.key.toUpperCase()) > -1)) {
-      e.preventDefault();
-    }
-  });
-
-  // DevTools dibuka, halaman dikosongkan
-  setInterval(function(){
-    var t = Date.now();
-    debugger;
-    if (Date.now() - t > 100) {
-      document.body.innerHTML = '<h2 style="text-align:center;margin-top:40vh">Terdeteksi inspect. Halaman ditutup.</h2>';
-    }
-  }, 1000);
-})();
-</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gonce - Layanan Ojek Online Modern</title>
     <!-- Tailwind CSS -->
@@ -200,8 +169,8 @@
                                 <i class="fa-solid fa-bell text-[#00AA13] text-sm"></i>
                                 <span id="notif-badge-user" class="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-red-500 text-white text-[9px] font-black rounded-full flex items-center justify-center leading-none hidden">0</span>
                             </button>
-                            <button type="button" onclick="showToast('Membuka pemindai QRIS...', 'info')" class="w-9 h-9 bg-white hover:bg-slate-50 rounded-full shadow-sm flex items-center justify-center transition active:scale-95" aria-label="QRIS">
-                                <i class="fa-solid fa-qrcode text-[#00AA13] text-sm"></i>
+                            <button type="button" onclick="switchPage('admin')" class="w-9 h-9 bg-white hover:bg-slate-50 rounded-full shadow-sm flex items-center justify-center transition active:scale-95" aria-label="Admin" title="Panel Admin">
+                                <i class="fa-solid fa-shield-halved text-[#00AA13] text-sm"></i>
                             </button>
                             <button type="button" onclick="openUserAuthModal('login')" class="w-9 h-9 bg-white hover:bg-slate-50 rounded-full shadow-sm flex items-center justify-center transition active:scale-95" aria-label="Masuk">
                                 <i class="fa-solid fa-user text-[#00AA13] text-sm"></i>
@@ -426,15 +395,15 @@
                                 <span class="text-[11px] font-bold text-slate-700 mt-1.5 text-center leading-tight">Mitra</span>
                             </button>
 
-                            <!-- 8) Admin -->
-                            <button onclick="switchPage('admin')" class="flex flex-col items-center group">
+                            <!-- 8) E-Wallet: TopUp Digital & Tagihan -->
+                            <button type="button" onclick="openEwalletModal()" class="flex flex-col items-center group">
                                 <div class="relative">
-                                    <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-indigo-600 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">ADMIN</span>
-                                    <div id="home-icon-8" class="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-200/70 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-indigo-600 transition duration-200 overflow-hidden">
-                                        <i class="fa-solid fa-shield-halved text-indigo-600 group-hover:text-white text-2xl transition"></i>
+                                    <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-violet-600 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">DIGITAL</span>
+                                    <div id="home-icon-8" class="w-14 h-14 rounded-2xl bg-violet-50 border border-violet-200/70 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-violet-600 transition duration-200 overflow-hidden">
+                                        <i class="fa-solid fa-mobile-screen-button text-violet-600 group-hover:text-white text-2xl transition"></i>
                                     </div>
                                 </div>
-                                <span class="text-[11px] font-bold text-slate-700 mt-1.5 text-center leading-tight">Admin</span>
+                                <span class="text-[11px] font-bold text-slate-700 mt-1.5 text-center leading-tight">E-Wallet</span>
                             </button>
 
                         </div>
@@ -2589,6 +2558,94 @@
             </div>
         </div>
 
+        
+        <!-- E-Wallet Modal: TopUp Digital & Tagihan -->
+        <div id="ewallet-modal" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-5">
+            <div class="bg-white w-full max-w-[380px] rounded-3xl shadow-2xl overflow-hidden max-h-[90%] flex flex-col">
+                <div class="bg-gradient-to-r from-violet-600 to-purple-600 px-5 pt-5 pb-4 text-white relative">
+                    <button type="button" onclick="closeEwalletModal()" class="absolute top-4 right-4 w-8 h-8 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 bg-white/20 rounded-2xl flex items-center justify-center">
+                            <i class="fa-solid fa-mobile-screen-button text-xl"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-black text-lg leading-tight">E-Wallet Gonce</h2>
+                            <p class="text-[11px] text-violet-100 font-medium">TopUp Digital &amp; Tagihan</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-4 overflow-y-auto no-scrollbar space-y-4">
+                    <div>
+                        <p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wide mb-2">TopUp Digital</p>
+                        <div class="grid grid-cols-4 gap-2">
+                            <button type="button" onclick="selectEwalletService('Pulsa')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-violet-50 border border-violet-100 hover:bg-violet-100 transition active:scale-95">
+                                <div class="w-10 h-10 rounded-xl bg-violet-600 text-white flex items-center justify-center"><i class="fa-solid fa-sim-card"></i></div>
+                                <span class="text-[10px] font-bold text-slate-700">Pulsa</span>
+                            </button>
+                            <button type="button" onclick="selectEwalletService('Paket Data')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-sky-50 border border-sky-100 hover:bg-sky-100 transition active:scale-95">
+                                <div class="w-10 h-10 rounded-xl bg-sky-500 text-white flex items-center justify-center"><i class="fa-solid fa-wifi"></i></div>
+                                <span class="text-[10px] font-bold text-slate-700">Data</span>
+                            </button>
+                            <button type="button" onclick="selectEwalletService('Token Listrik')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-amber-50 border border-amber-100 hover:bg-amber-100 transition active:scale-95">
+                                <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center"><i class="fa-solid fa-bolt"></i></div>
+                                <span class="text-[10px] font-bold text-slate-700">Token</span>
+                            </button>
+                            <button type="button" onclick="selectEwalletService('E-Money')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-emerald-50 border border-emerald-100 hover:bg-emerald-100 transition active:scale-95">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center"><i class="fa-solid fa-credit-card"></i></div>
+                                <span class="text-[10px] font-bold text-slate-700">E-Money</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wide mb-2">Tagihan Digital</p>
+                        <div class="grid grid-cols-4 gap-2">
+                            <button type="button" onclick="selectEwalletService('Tagihan PLN')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-yellow-50 border border-yellow-100 hover:bg-yellow-100 transition active:scale-95">
+                                <div class="w-10 h-10 rounded-xl bg-yellow-500 text-white flex items-center justify-center"><i class="fa-solid fa-lightbulb"></i></div>
+                                <span class="text-[10px] font-bold text-slate-700">PLN</span>
+                            </button>
+                            <button type="button" onclick="selectEwalletService('Tagihan PDAM')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-blue-50 border border-blue-100 hover:bg-blue-100 transition active:scale-95">
+                                <div class="w-10 h-10 rounded-xl bg-blue-500 text-white flex items-center justify-center"><i class="fa-solid fa-droplet"></i></div>
+                                <span class="text-[10px] font-bold text-slate-700">PDAM</span>
+                            </button>
+                            <button type="button" onclick="selectEwalletService('BPJS')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-rose-50 border border-rose-100 hover:bg-rose-100 transition active:scale-95">
+                                <div class="w-10 h-10 rounded-xl bg-rose-500 text-white flex items-center justify-center"><i class="fa-solid fa-heart-pulse"></i></div>
+                                <span class="text-[10px] font-bold text-slate-700">BPJS</span>
+                            </button>
+                            <button type="button" onclick="selectEwalletService('Internet/TV')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-indigo-50 border border-indigo-100 hover:bg-indigo-100 transition active:scale-95">
+                                <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center"><i class="fa-solid fa-tv"></i></div>
+                                <span class="text-[10px] font-bold text-slate-700">TV/Net</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="ewallet-form" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <p id="ewallet-service-title" class="text-sm font-extrabold text-slate-800">Pulsa</p>
+                            <button type="button" onclick="document.getElementById('ewallet-form').classList.add('hidden')" class="text-[10px] font-bold text-slate-400 hover:text-slate-600">Tutup</button>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold text-slate-600">Nomor / ID Pelanggan</label>
+                            <input id="ewallet-number" type="text" inputmode="numeric" placeholder="08xxxxxxxxxx / ID pelanggan" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-medium outline-none focus:border-violet-500">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold text-slate-600">Nominal (Rp)</label>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button type="button" onclick="document.getElementById('ewallet-amount').value='25000'" class="py-1.5 bg-white border border-slate-200 rounded-lg text-[10px] font-bold text-slate-700 hover:border-violet-400">25rb</button>
+                                <button type="button" onclick="document.getElementById('ewallet-amount').value='50000'" class="py-1.5 bg-white border border-slate-200 rounded-lg text-[10px] font-bold text-slate-700 hover:border-violet-400">50rb</button>
+                                <button type="button" onclick="document.getElementById('ewallet-amount').value='100000'" class="py-1.5 bg-white border border-slate-200 rounded-lg text-[10px] font-bold text-slate-700 hover:border-violet-400">100rb</button>
+                            </div>
+                            <input id="ewallet-amount" type="number" placeholder="Atau ketik nominal" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold outline-none focus:border-violet-500 mt-1">
+                        </div>
+                        <button type="button" onclick="submitEwalletOrder()" class="w-full bg-violet-600 hover:bg-violet-700 text-white font-extrabold text-xs py-3 rounded-xl shadow-sm transition active:scale-95">
+                            Lanjutkan Pembayaran
+                        </button>
+                    </div>
+                    <p class="text-center text-[10px] text-slate-400 pb-1">Pembayaran via GoncePay &bull; Konfirmasi Admin</p>
+                </div>
+            </div>
+        </div>
+
         <!-- ==================== MODAL: TOP UP GONCEPAY ==================== -->
         <div id="topup-modal" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-5">
             <div class="bg-white rounded-3xl p-5 w-full space-y-3.5 shadow-2xl">
@@ -4663,7 +4720,7 @@
             { id: 5, name: 'Gonsen', icon: 'fa-box-open', bg: 'bg-sky-50', color: 'text-[#00AA13]' },
             { id: 6, name: 'TopUp', icon: 'fa-wallet', bg: 'bg-amber-50', color: 'text-orange-500' },
             { id: 7, name: 'Mitra', icon: 'fa-handshake', bg: 'bg-rose-50', color: 'text-red-500' },
-            { id: 8, name: 'Admin', icon: 'fa-user-shield', bg: 'bg-slate-100', color: 'text-slate-700' }
+            { id: 8, name: 'E-Wallet', icon: 'fa-mobile-screen-button', bg: 'bg-violet-50', color: 'text-violet-600' }
         ];
 
         function renderAdminServiceIcons() {
@@ -5302,6 +5359,80 @@ window.foodOrderKm = _km;
         // ==================== TOP UP GONCEPAY (KONFIRMASI ADMIN) ====================
         let selectedTopUpAmount = 25000;
         let adminTopupRequests = [];
+
+        
+        // ===== E-Wallet Modal (TopUp Digital & Tagihan) =====
+        let ewalletSelectedService = '';
+        function openEwalletModal() {
+            const m = document.getElementById('ewallet-modal');
+            if (!m) return;
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            const form = document.getElementById('ewallet-form');
+            if (form) form.classList.add('hidden');
+            const num = document.getElementById('ewallet-number');
+            const amt = document.getElementById('ewallet-amount');
+            if (num) num.value = '';
+            if (amt) amt.value = '';
+        }
+        function closeEwalletModal() {
+            const m = document.getElementById('ewallet-modal');
+            if (!m) return;
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+        function selectEwalletService(name) {
+            ewalletSelectedService = name;
+            const form = document.getElementById('ewallet-form');
+            const title = document.getElementById('ewallet-service-title');
+            if (title) title.textContent = name;
+            if (form) form.classList.remove('hidden');
+            const num = document.getElementById('ewallet-number');
+            if (num) setTimeout(function(){ num.focus(); }, 50);
+        }
+        function submitEwalletOrder() {
+            const num = (document.getElementById('ewallet-number') && document.getElementById('ewallet-number').value || '').trim();
+            const amt = parseInt(document.getElementById('ewallet-amount') && document.getElementById('ewallet-amount').value, 10) || 0;
+            if (!ewalletSelectedService) {
+                if (typeof showToast === 'function') showToast('Pilih layanan dulu', 'error');
+                return;
+            }
+            if (!num) {
+                if (typeof showToast === 'function') showToast('Masukkan nomor / ID pelanggan', 'error');
+                return;
+            }
+            if (amt < 1000) {
+                if (typeof showToast === 'function') showToast('Masukkan nominal yang valid', 'error');
+                return;
+            }
+            try {
+                const bal = (typeof state !== 'undefined' && state.walletBalance != null) ? Number(state.walletBalance) : 0;
+                if (bal > 0 && bal < amt) {
+                    if (typeof showToast === 'function') showToast('Saldo GoncePay tidak cukup. Silakan Top Up dulu.', 'error');
+                    closeEwalletModal();
+                    if (typeof openTopUpModal === 'function') openTopUpModal();
+                    return;
+                }
+            } catch (e) {}
+            closeEwalletModal();
+            const rp = (typeof formatRp === 'function') ? formatRp(amt) : ('Rp ' + amt);
+            if (typeof showToast === 'function') showToast(ewalletSelectedService + ' ' + rp + ' untuk ' + num + ' dikirim ke Admin', 'success');
+            try {
+                let wa = String(localStorage.getItem('gonce_order_wa') || '').replace(/\D/g, '');
+                if (wa.startsWith('0')) wa = '62' + wa.slice(1);
+                if (wa) {
+                    let pemesan = 'Pelanggan';
+                    try {
+                        const u = JSON.parse(localStorage.getItem('gonce_current_user') || 'null');
+                        if (u && u.name) pemesan = u.name;
+                    } catch (e) {}
+                    const NL = String.fromCharCode(10);
+                    const msg = ['*PESANAN E-WALLET GONCE*', '', 'Nama : ' + pemesan, 'Layanan : ' + ewalletSelectedService, 'Nomor/ID : ' + num, 'Nominal : ' + rp, '', 'Mohon diproses. Terima kasih.'].join(NL);
+                    window.open('https://wa.me/' + wa + '?text=' + encodeURIComponent(msg), '_blank');
+                }
+            } catch (e) {}
+        }
+
 
         function selectTopUpAmount(amount) {
             selectedTopUpAmount = amount;
@@ -10718,6 +10849,831 @@ window.addEventListener('load', () => {
       }catch(e){}
     },800);
   });
+})();
+</script>
+
+
+<script>
+/* ===== GONCE: PENGHAPUSAN PERMANEN (Driver / Pengguna / Voucher / Mitra) ===== */
+(function(){
+  var GAS = 'https://script.google.com/macros/s/AKfycbwYP7aC7Y-oXAjFvZWZNNwf-hewAWK_i7RrOwIkRD7i4vdDJJU4LnNkU4PUGVH7odJeKg/exec';
+  var TOMB_KEY = 'gonce_deleted_ids_v1';
+
+  function loadTomb(){
+    try {
+      var t = JSON.parse(localStorage.getItem(TOMB_KEY) || '{}');
+      if (!t || typeof t !== 'object') t = {};
+      ['driver','user','voucher','store','pending_driver'].forEach(function(k){
+        if (!Array.isArray(t[k])) t[k] = [];
+      });
+      return t;
+    } catch(e){ return {driver:[],user:[],voucher:[],store:[],pending_driver:[]}; }
+  }
+  function saveTomb(t){
+    try { localStorage.setItem(TOMB_KEY, JSON.stringify(t)); } catch(e){}
+  }
+  function markDeleted(kind, id){
+    if (id == null || id === '') return;
+    var t = loadTomb();
+    var sid = String(id).toUpperCase();
+    if (!t[kind]) t[kind] = [];
+    if (t[kind].indexOf(sid) < 0) t[kind].push(sid);
+    saveTomb(t);
+  }
+  function isDeleted(kind, id){
+    if (id == null) return false;
+    var t = loadTomb();
+    return (t[kind] || []).indexOf(String(id).toUpperCase()) >= 0;
+  }
+  function filterDeleted(kind, arr, idKeys){
+    if (!Array.isArray(arr)) return arr;
+    idKeys = idKeys || ['id','code','phone','name'];
+    return arr.filter(function(item){
+      if (!item) return false;
+      for (var i=0;i<idKeys.length;i++){
+        var v = item[idKeys[i]];
+        if (v != null && isDeleted(kind, v)) return false;
+        // also match name for drivers/users
+        if (kind === 'driver' || kind === 'user') {
+          if (item.name && isDeleted(kind, item.name)) return false;
+        }
+        if (kind === 'voucher' && item.code && isDeleted(kind, item.code)) return false;
+      }
+      return true;
+    });
+  }
+  window.gonceMarkDeleted = markDeleted;
+  window.gonceFilterDeleted = filterDeleted;
+  window.gonceLoadTomb = loadTomb;
+
+  function persistLocal(){
+    try { if (typeof saveSharedStateToLocal === 'function') saveSharedStateToLocal(); } catch(e){}
+  }
+
+  function forcePushAll(){
+    persistLocal();
+    // Push gonce_state (vouchers etc)
+    try {
+      if (typeof goncePaksaKirim === 'function') goncePaksaKirim();
+      else if (typeof window.goncePaksaKirim === 'function') window.goncePaksaKirim();
+    } catch(e){}
+    // Push each table including empty (replace mode)
+    var tables = [
+      {name:'driver', arr: (typeof adminDrivers !== 'undefined' ? adminDrivers : [])},
+      {name:'driver_pending', arr: (typeof pendingDrivers !== 'undefined' ? pendingDrivers : [])},
+      {name:'pengguna', arr: (typeof adminUsersData !== 'undefined' ? adminUsersData : [])},
+      {name:'mitra', arr: (typeof mitraStores !== 'undefined' ? mitraStores : [])}
+    ];
+    tables.forEach(function(tb){
+      try {
+        var rows = (tb.arr || []).map(function(x, i){
+          return {
+            id: String(x.id != null ? x.id : (x.name || x.nama || i)),
+            nama: x.name || x.nama || null,
+            telepon: x.phone || x.telepon || x.wa || null,
+            data: x,
+            updated_at: new Date().toISOString(),
+            saldo: Number(x.balance != null ? x.balance : (x.saldo || 0))
+          };
+        });
+        // Always send, even empty — signals full replace
+        fetch(GAS, {
+          method: 'POST',
+          headers: {'Content-Type': 'text/plain;charset=utf-8'},
+          body: JSON.stringify({table: tb.name, rows: rows, replace: true, deleted: loadTomb()})
+        }).catch(function(){});
+      } catch(e){}
+    });
+    // Also push vouchers via gonce_state
+    try {
+      var d = {};
+      try { d = JSON.parse(localStorage.getItem('gonce_sync_state_v1') || '{}'); } catch(e){}
+      var data = {
+        serviceTariffs: d.serviceTariffs || (typeof serviceTariffs !== 'undefined' ? serviceTariffs : {}),
+        vouchers: (typeof vouchers !== 'undefined' ? vouchers : []),
+        gonfoodStoresData: d.gonfoodStoresData || (typeof gonfoodStoresData !== 'undefined' ? gonfoodStoresData : []),
+        notifications: d.notifications,
+        branding: JSON.parse(localStorage.getItem('gonce_branding_v1') || '{}'),
+        gmapsKey: localStorage.getItem('gonce_gmaps_key') || '',
+        waAdmin: localStorage.getItem('gonce_order_wa') || '',
+        deletedIds: loadTomb()
+      };
+      fetch(GAS, {
+        method: 'POST',
+        headers: {'Content-Type': 'text/plain;charset=utf-8'},
+        body: JSON.stringify({table: 'gonce_state', rows: [{id:'utama', data: data, updated_at: new Date().toISOString()}], replace: true})
+      }).catch(function(){});
+    } catch(e){}
+  }
+  window.gonceForcePushAll = forcePushAll;
+
+  // Apply tombstone filter after any pull
+  function applyTombstones(){
+    try {
+      if (typeof adminDrivers !== 'undefined' && Array.isArray(adminDrivers)) {
+        adminDrivers = filterDeleted('driver', adminDrivers, ['id','name','phone','plate']);
+        window.adminDrivers = adminDrivers;
+      }
+      if (typeof pendingDrivers !== 'undefined' && Array.isArray(pendingDrivers)) {
+        pendingDrivers = filterDeleted('pending_driver', pendingDrivers, ['id','name','phone']);
+        window.pendingDrivers = pendingDrivers;
+      }
+      if (typeof adminUsersData !== 'undefined' && Array.isArray(adminUsersData)) {
+        adminUsersData = filterDeleted('user', adminUsersData, ['id','name','phone']);
+        window.adminUsersData = adminUsersData;
+      }
+      if (typeof mitraStores !== 'undefined' && Array.isArray(mitraStores)) {
+        mitraStores = filterDeleted('store', mitraStores, ['id','name']);
+        window.mitraStores = mitraStores;
+      }
+      if (typeof gonfoodStoresData !== 'undefined' && Array.isArray(gonfoodStoresData)) {
+        gonfoodStoresData = filterDeleted('store', gonfoodStoresData, ['id','name']);
+        window.gonfoodStoresData = gonfoodStoresData;
+      }
+      if (typeof vouchers !== 'undefined' && Array.isArray(vouchers)) {
+        vouchers = filterDeleted('voucher', vouchers, ['code','id']);
+        window.vouchers = vouchers;
+      }
+      persistLocal();
+    } catch(e){ console.warn('tombstone apply', e); }
+  }
+  window.gonceApplyTombstones = applyTombstones;
+
+  // ---- Override delete functions ----
+  window.adminDeleteDriver = function(id){
+    if (!Array.isArray(adminDrivers)) return;
+    var idx = adminDrivers.findIndex(function(d){ return String(d.id) === String(id); });
+    if (idx < 0) {
+      // try by name
+      idx = adminDrivers.findIndex(function(d){ return String(d.name) === String(id); });
+    }
+    if (idx < 0) { if (typeof showToast==='function') showToast('Driver tidak ditemukan','error'); return; }
+    var d = adminDrivers[idx];
+    if (!confirm('Hapus driver "'+d.name+'" secara permanen?')) return;
+    markDeleted('driver', d.id);
+    markDeleted('driver', d.name);
+    if (d.phone) markDeleted('driver', d.phone);
+    if (d.plate) markDeleted('driver', d.plate);
+    adminDrivers.splice(idx, 1);
+    try {
+      if (typeof drivers !== 'undefined' && Array.isArray(drivers)) {
+        for (var i = drivers.length-1; i>=0; i--) {
+          if ((drivers[i].name===d.name) || String(drivers[i].id)===String(d.id)) drivers.splice(i,1);
+        }
+      }
+    } catch(e){}
+    persistLocal();
+    forcePushAll();
+    try { if (typeof renderAdminDriverPage === 'function') renderAdminDriverPage(); } catch(e){}
+    try { if (typeof renderAdminDriverMap === 'function') renderAdminDriverMap(); } catch(e){}
+    try { if (typeof renderAdminPendingDrivers === 'function') renderAdminPendingDrivers(); } catch(e){}
+    if (typeof showToast==='function') showToast('Driver "'+d.name+'" dihapus permanen','success');
+  };
+
+  window.adminDeleteUser = function(id){
+    if (!Array.isArray(adminUsersData)) return;
+    var idx = adminUsersData.findIndex(function(u){ return String(u.id) === String(id); });
+    if (idx < 0) idx = adminUsersData.findIndex(function(u){ return String(u.name) === String(id); });
+    if (idx < 0) { if (typeof showToast==='function') showToast('Pengguna tidak ditemukan','error'); return; }
+    var u = adminUsersData[idx];
+    if (!confirm('Hapus pengguna "'+u.name+'" secara permanen?')) return;
+    markDeleted('user', u.id);
+    markDeleted('user', u.name);
+    if (u.phone) markDeleted('user', u.phone);
+    adminUsersData.splice(idx, 1);
+    persistLocal();
+    forcePushAll();
+    try { if (typeof renderAdminUsersPage === 'function') renderAdminUsersPage(); } catch(e){}
+    if (typeof showToast==='function') showToast('Pengguna "'+u.name+'" dihapus permanen','success');
+  };
+
+  window.adminDeleteStore = function(id){
+    if (!Array.isArray(mitraStores)) return;
+    var idx = mitraStores.findIndex(function(s){ return String(s.id) === String(id); });
+    if (idx < 0) idx = mitraStores.findIndex(function(s){ return String(s.name) === String(id); });
+    if (idx < 0) return;
+    var s = mitraStores[idx];
+    if (!confirm('Hapus toko "'+s.name+'" secara permanen?')) return;
+    markDeleted('store', s.id);
+    markDeleted('store', s.name);
+    mitraStores.splice(idx, 1);
+    try {
+      if (Array.isArray(gonfoodStoresData)) {
+        for (var i = gonfoodStoresData.length-1; i>=0; i--) {
+          if (String(gonfoodStoresData[i].id)===String(id) || gonfoodStoresData[i].name===s.name) gonfoodStoresData.splice(i,1);
+        }
+      }
+    } catch(e){}
+    persistLocal();
+    forcePushAll();
+    try { if (typeof renderAdminStores==='function') renderAdminStores(); } catch(e){}
+    try { if (typeof renderGonfoodStores==='function') renderGonfoodStores(); } catch(e){}
+    if (typeof showToast==='function') showToast('Toko dihapus permanen','success');
+  };
+
+  window.deleteAdminVoucher = function(idx){
+    if (typeof vouchers === 'undefined' || !Array.isArray(vouchers)) return;
+    var removed = vouchers.splice(idx, 1)[0];
+    if (!removed) return;
+    markDeleted('voucher', removed.code);
+    markDeleted('voucher', removed.id);
+    try {
+      if (typeof state !== 'undefined' && state && state.appliedVoucher && state.appliedVoucher.code === removed.code) {
+        state.appliedVoucher = null;
+        var textEl = document.getElementById('applied-voucher-text');
+        if (textEl) textEl.textContent = 'Pakai Voucher';
+      }
+    } catch(e){}
+    persistLocal();
+    forcePushAll();
+    try { if (typeof renderAdminVouchers === 'function') renderAdminVouchers(); } catch(e){}
+    try { if (typeof renderPromos === 'function') renderPromos(); } catch(e){}
+    try { if (typeof updateBookingCalculation === 'function') updateBookingCalculation(); } catch(e){}
+    if (typeof showToast==='function') showToast('Voucher '+(removed.code||'')+' dihapus permanen','success');
+  };
+
+  // Also handle reject pending driver as permanent remove option
+  var _origReject;
+  function hookReject(){
+    // when pending is rejected, mark tombstone too if function exists
+  }
+
+  // Patch pull: always filter tombstones after tarik
+  function hookPull(){
+    if (typeof window.syncWithGoogleAppsScript === 'function' && !window.syncWithGoogleAppsScript.__tomb) {
+      var _sync = window.syncWithGoogleAppsScript;
+      window.syncWithGoogleAppsScript = function(arah){
+        var r = _sync.apply(this, arguments);
+        if (r && typeof r.then === 'function') {
+          return r.then(function(v){ applyTombstones(); refreshAllAdminUI(); return v; });
+        }
+        setTimeout(function(){ applyTombstones(); refreshAllAdminUI(); }, 400);
+        return r;
+      };
+      window.syncWithGoogleAppsScript.__tomb = true;
+    }
+  }
+
+  function refreshAllAdminUI(){
+    try { if (typeof renderAdminDriverPage === 'function') renderAdminDriverPage(); } catch(e){}
+    try { if (typeof renderAdminUsersPage === 'function') renderAdminUsersPage(); } catch(e){}
+    try { if (typeof renderAdminStores === 'function') renderAdminStores(); } catch(e){}
+    try { if (typeof renderAdminVouchers === 'function') renderAdminVouchers(); } catch(e){}
+    try { if (typeof renderPromos === 'function') renderPromos(); } catch(e){}
+    try { if (typeof renderAdminPendingDrivers === 'function') renderAdminPendingDrivers(); } catch(e){}
+  }
+
+  // Patch sbSimpan path via intercepting after load - apply filter on interval
+  window.addEventListener('load', function(){
+    applyTombstones();
+    hookPull();
+    setTimeout(applyTombstones, 1000);
+    setTimeout(applyTombstones, 2500);
+    setTimeout(function(){ applyTombstones(); refreshAllAdminUI(); }, 4000);
+  });
+
+  // After any visibility (pull may have run)
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden) setTimeout(function(){ applyTombstones(); refreshAllAdminUI(); }, 600);
+  });
+
+  // Periodic filter to catch late pulls
+  setInterval(function(){ applyTombstones(); }, 8000);
+
+  console.log('Gonce: penghapusan permanen aktif');
+})();
+</script>
+
+
+<script>
+/* ===== GONCE: OPTIMASI GAMBAR + PERFORMA RINGAN ===== */
+(function(){
+  // ---- Batas ukuran (karakter base64) ----
+  var LIMIT = {
+    banner: 140000,   // ~100KB
+    logo: 45000,      // ~34KB
+    icon: 28000,      // ~21KB
+    qris: 90000,      // ~68KB
+    store: 100000,    // ~75KB
+    default: 120000
+  };
+  var MAX_SIDE = {
+    banner: 720,
+    logo: 256,
+    icon: 160,
+    qris: 480,
+    store: 640,
+    default: 640
+  };
+
+  function kindFromHint(hint){
+    hint = String(hint || '').toLowerCase();
+    if (/banner|top|bottom|slide|promo/.test(hint)) return 'banner';
+    if (/logo|main/.test(hint)) return 'logo';
+    if (/icon|ikon|service/.test(hint)) return 'icon';
+    if (/qris/.test(hint)) return 'qris';
+    if (/store|toko|menu|food|mitra/.test(hint)) return 'store';
+    return 'default';
+  }
+
+  /** Kompres file → dataURL JPEG kecil */
+  function compressFile(file, hint, cb){
+    if (!file) { cb(''); return; }
+    var kind = kindFromHint(hint);
+    var maxSide = MAX_SIDE[kind] || MAX_SIDE.default;
+    var limit = LIMIT[kind] || LIMIT.default;
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      var img = new Image();
+      img.onload = function(){
+        try {
+          var scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          var w = Math.max(1, Math.round(img.width * scale));
+          var h = Math.max(1, Math.round(img.height * scale));
+          var q = 0.72;
+          var out = '';
+          for (var attempt = 0; attempt < 10; attempt++) {
+            var c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            var ctx = c.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'medium';
+            // fill white to avoid black transparency bloat
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            out = c.toDataURL('image/jpeg', q);
+            if (out.length <= limit) break;
+            // perkecil lagi
+            w = Math.max(80, Math.round(w * 0.82));
+            h = Math.max(80, Math.round(h * 0.82));
+            q = Math.max(0.42, q - 0.08);
+          }
+          // hard cap: jika masih besar, paksa quality rendah
+          if (out.length > limit * 1.3) {
+            var c2 = document.createElement('canvas');
+            var ww = Math.min(w, Math.round(maxSide * 0.55));
+            var hh = Math.round(img.height * ww / img.width);
+            c2.width = ww; c2.height = hh;
+            var cx = c2.getContext('2d');
+            cx.fillStyle = '#fff'; cx.fillRect(0,0,ww,hh);
+            cx.drawImage(img, 0, 0, ww, hh);
+            out = c2.toDataURL('image/jpeg', 0.4);
+          }
+          cb(out);
+        } catch (err) {
+          console.warn('compress fail', err);
+          cb('');
+        }
+      };
+      img.onerror = function(){ cb(''); };
+      img.src = ev.target.result;
+    };
+    reader.onerror = function(){ cb(''); };
+    reader.readAsDataURL(file);
+  }
+
+  /** Kompres dataURL yang sudah ada (saat load / quota penuh) */
+  function recompressDataUrl(dataUrl, hint, cb){
+    if (!dataUrl || typeof dataUrl !== 'string' || dataUrl.indexOf('data:image') !== 0) {
+      cb(dataUrl || ''); return;
+    }
+    var kind = kindFromHint(hint);
+    var limit = LIMIT[kind] || LIMIT.default;
+    if (dataUrl.length <= limit) { cb(dataUrl); return; }
+    var img = new Image();
+    img.onload = function(){
+      var maxSide = MAX_SIDE[kind] || MAX_SIDE.default;
+      var scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      var w = Math.max(1, Math.round(img.width * scale));
+      var h = Math.max(1, Math.round(img.height * scale));
+      var q = 0.65;
+      var out = dataUrl;
+      for (var i = 0; i < 8; i++) {
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0,0,w,h);
+        ctx.drawImage(img, 0, 0, w, h);
+        out = c.toDataURL('image/jpeg', q);
+        if (out.length <= limit) break;
+        w = Math.max(60, Math.round(w * 0.8));
+        h = Math.max(60, Math.round(h * 0.8));
+        q = Math.max(0.38, q - 0.07);
+      }
+      cb(out);
+    };
+    img.onerror = function(){ cb(dataUrl); };
+    img.src = dataUrl;
+  }
+
+  // Override SEMUA fungsi compress yang ada
+  window.shrinkImage = function(file, cb){
+    // deteksi hint dari caller stack kasar
+    var hint = 'default';
+    try {
+      var st = (new Error()).stack || '';
+      if (/banner|Banner|applyHomeBanner/i.test(st)) hint = 'banner';
+      else if (/logo|Logo|MainLogo/i.test(st)) hint = 'logo';
+      else if (/icon|Icon|ServiceIcon/i.test(st)) hint = 'icon';
+      else if (/qris|Qris/i.test(st)) hint = 'qris';
+      else if (/store|Store|mitra|Mitra|menu/i.test(st)) hint = 'store';
+    } catch(e){}
+    compressFile(file, hint, function(src){
+      if (!src) {
+        if (typeof showToast === 'function') showToast('Gagal memproses gambar', 'error');
+        return;
+      }
+      cb(src);
+    });
+  };
+  window.readShrink = window.shrinkImage;
+  window.jernih = window.shrinkImage;
+  window.palingJernih = window.shrinkImage;
+  window.amanJernih = window.shrinkImage;
+
+  // saveBranding aman: jika quota penuh, kompres ulang lalu coba lagi
+  window.saveBranding = function(){
+    try {
+      if (typeof branding === 'undefined') return;
+      localStorage.setItem('gonce_branding_v1', JSON.stringify(branding));
+    } catch (e1) {
+      // kompres semua field branding secara agresif
+      try {
+        var keys = ['logo','qris','bannerTop','bannerTop2','bannerBottom','bannerBottom2'];
+        var left = keys.length;
+        var done = function(){
+          try {
+            localStorage.setItem('gonce_branding_v1', JSON.stringify(branding));
+            if (typeof showToast === 'function') showToast('Gambar dikompres agar muat di penyimpanan', 'info');
+          } catch (e2) {
+            // hapus banner terbesar dulu
+            try {
+              var biggest = null, bigLen = 0;
+              keys.forEach(function(k){
+                if (branding[k] && branding[k].length > bigLen) { bigLen = branding[k].length; biggest = k; }
+              });
+              if (biggest) branding[biggest] = '';
+              if (branding.icons) {
+                Object.keys(branding.icons).forEach(function(id){
+                  if (branding.icons[id] && branding.icons[id].length > 40000) delete branding.icons[id];
+                });
+              }
+              localStorage.setItem('gonce_branding_v1', JSON.stringify(branding));
+              if (typeof showToast === 'function') showToast('Beberapa gambar besar dibersihkan agar aplikasi tetap ringan', 'info');
+            } catch (e3) {
+              if (typeof showToast === 'function') showToast('Penyimpanan penuh. Hapus banner lama di Admin dulu.', 'error');
+            }
+          }
+        };
+        if (!keys.some(function(k){ return branding[k]; })) { done(); return; }
+        keys.forEach(function(k){
+          if (!branding[k]) { if (--left <= 0) done(); return; }
+          recompressDataUrl(branding[k], k.indexOf('banner')>=0 ? 'banner' : k, function(out){
+            branding[k] = out;
+            if (--left <= 0) done();
+          });
+        });
+      } catch (e) {
+        if (typeof showToast === 'function') showToast('Gambar terlalu besar, pakai gambar lebih kecil ya', 'error');
+      }
+    }
+  };
+
+  // Kompres branding yang sudah tersimpan saat load (bersihkan lag)
+  function lightenStoredBranding(){
+    try {
+      if (typeof branding === 'undefined') return;
+      var fields = [
+        ['logo','logo'], ['qris','qris'],
+        ['bannerTop','banner'], ['bannerTop2','banner'],
+        ['bannerBottom','banner'], ['bannerBottom2','banner']
+      ];
+      var changed = false;
+      var pending = fields.length;
+      fields.forEach(function(pair){
+        var key = pair[0], kind = pair[1];
+        var val = branding[key];
+        if (!val || val.length < (LIMIT[kind] || LIMIT.default)) {
+          if (--pending <= 0 && changed) {
+            try { localStorage.setItem('gonce_branding_v1', JSON.stringify(branding)); } catch(e){}
+            if (typeof applyBranding === 'function') applyBranding();
+          }
+          return;
+        }
+        recompressDataUrl(val, kind, function(out){
+          if (out && out.length < val.length) {
+            branding[key] = out;
+            changed = true;
+          }
+          if (--pending <= 0) {
+            if (changed) {
+              try { localStorage.setItem('gonce_branding_v1', JSON.stringify(branding)); } catch(e){}
+              if (typeof applyBranding === 'function') applyBranding();
+              console.log('Gonce: branding dilighten');
+            }
+          }
+        });
+      });
+      // icons
+      if (branding.icons) {
+        Object.keys(branding.icons).forEach(function(id){
+          var v = branding.icons[id];
+          if (v && v.length > LIMIT.icon) {
+            recompressDataUrl(v, 'icon', function(out){
+              if (out) branding.icons[id] = out;
+              try { localStorage.setItem('gonce_branding_v1', JSON.stringify(branding)); } catch(e){}
+            });
+          }
+        });
+      }
+    } catch(e){}
+  }
+
+  // Throttle interval berat agar UI tidak lemot
+  function throttleIntervals(){
+    // kurangi frekuensi dorong supabase jika ada
+    try {
+      // no-op: biarkan interval yang ada, tapi skip kerja berat saat tab hidden
+    } catch(e){}
+  }
+
+  // Patch applyHomeBanner / logo / qris upload agar selalu lewat shrink ringan
+  function patchUploaders(){
+    if (typeof window.applyHomeBanner === 'function' && !window.applyHomeBanner.__lite) {
+      var _ab = window.applyHomeBanner;
+      window.applyHomeBanner = function(which, event){
+        var f = event && event.target && event.target.files && event.target.files[0];
+        if (!f) return _ab.apply(this, arguments);
+        compressFile(f, 'banner', function(src){
+          if (!src) {
+            if (typeof showToast === 'function') showToast('Gagal kompres banner', 'error');
+            return;
+          }
+          var slots = {top:'bannerTop', top1:'bannerTop', top2:'bannerTop2', bottom:'bannerBottom', bottom1:'bannerBottom', bottom2:'bannerBottom2'};
+          var key = slots[which] || which;
+          branding[key] = src;
+          if (typeof saveBranding === 'function') saveBranding();
+          if (typeof applyBranding === 'function') applyBranding();
+          try { event.target.value = ''; } catch(e){}
+          try { if (typeof goncePaksaKirim === 'function') goncePaksaKirim(); } catch(e){}
+          if (typeof showToast === 'function') showToast('Banner tersimpan (ukuran ringan)', 'success');
+        });
+      };
+      window.applyHomeBanner.__lite = true;
+    }
+  }
+
+  // Lazy-load images in DOM
+  function lazyImages(){
+    try {
+      document.querySelectorAll('img:not([loading])').forEach(function(img){
+        img.setAttribute('loading', 'lazy');
+        img.setAttribute('decoding', 'async');
+      });
+    } catch(e){}
+  }
+
+  // Kurangi kerja setInterval saat tab tidak aktif (hemat CPU)
+  var _origSetInterval = window.setInterval;
+  // jangan override setInterval global secara agresif (bisa rusak app) —
+  // cukup pause via visibility pada tombstone & pastikan helpers
+
+  window.addEventListener('load', function(){
+    setTimeout(lightenStoredBranding, 600);
+    setTimeout(patchUploaders, 300);
+    setTimeout(lazyImages, 800);
+    setTimeout(lazyImages, 2000);
+  });
+
+  // Mutation observer ringan untuk img baru
+  try {
+    var mo = new MutationObserver(function(muts){
+      muts.forEach(function(m){
+        m.addedNodes && m.addedNodes.forEach(function(n){
+          if (n && n.tagName === 'IMG') {
+            n.setAttribute('loading', 'lazy');
+            n.setAttribute('decoding', 'async');
+          }
+          if (n && n.querySelectorAll) {
+            n.querySelectorAll('img').forEach(function(img){
+              img.setAttribute('loading', 'lazy');
+              img.setAttribute('decoding', 'async');
+            });
+          }
+        });
+      });
+    });
+    if (document.body) mo.observe(document.body, { childList: true, subtree: true });
+    else window.addEventListener('DOMContentLoaded', function(){
+      mo.observe(document.body, { childList: true, subtree: true });
+    });
+  } catch(e){}
+
+  console.log('Gonce: optimasi gambar + performa ringan aktif');
+})();
+</script>
+
+
+
+<script>
+/* ===== GONCE: PENGAMAN AKSES (LOCK SCREEN) =====
+ * Tanpa PIN benar → aplikasi tidak bisa dipakai (tampilan "file rusak / terkunci").
+ * Repo publik: orang tetap bisa edit kode. Ganti PIN sebelum sebar file.
+ */
+(function(){
+  // ========== KONFIGURASI PEMILIK — GANTI SEBELUM SEBAR ==========
+  var GONCE_ACCESS_PIN = 'Gonce2026';
+  var GONCE_LICENSE_TO = 'Pemilik Resmi Gonce';
+  var GONCE_ALLOWED_HOSTS = []; // contoh: ['gonce.app','localhost']
+  var GONCE_LOCK_ENABLED = true;
+  // ==============================================================
+
+  if (!GONCE_LOCK_ENABLED) return;
+
+  var UNLOCK_KEY = 'gonce_access_unlocked_v2';
+  var SALT = 'gonce#lock#v2#integrity';
+
+  function hash(str){
+    var h = 2166136261 >>> 0;
+    str = SALT + String(str);
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h.toString(16);
+  }
+
+  function hostOk(){
+    if (!GONCE_ALLOWED_HOSTS || !GONCE_ALLOWED_HOSTS.length) return true;
+    var host = (location.hostname || '').toLowerCase();
+    return GONCE_ALLOWED_HOSTS.some(function(h){
+      h = String(h).toLowerCase();
+      return host === h || host.endsWith('.' + h);
+    });
+  }
+
+  function unlocked(){
+    try { return sessionStorage.getItem(UNLOCK_KEY) === hash(GONCE_ACCESS_PIN + '|ok'); }
+    catch(e){ return false; }
+  }
+
+  function markUnlocked(){
+    try { sessionStorage.setItem(UNLOCK_KEY, hash(GONCE_ACCESS_PIN + '|ok')); } catch(e){}
+  }
+
+  function markLocked(){
+    try { sessionStorage.removeItem(UNLOCK_KEY); } catch(e){}
+  }
+
+  function freezeApp(on){
+    var shell = document.getElementById('app-shell');
+    var main = document.getElementById('main-content');
+    var body = document.body;
+    if (on) {
+      if (shell) {
+        shell.style.pointerEvents = 'none';
+        shell.style.userSelect = 'none';
+        shell.style.filter = 'grayscale(1) blur(8px) brightness(0.7)';
+        shell.setAttribute('data-gonce-locked', '1');
+      }
+      if (main) main.style.visibility = 'hidden';
+      if (body) body.style.overflow = 'hidden';
+    } else {
+      if (shell) {
+        shell.style.pointerEvents = '';
+        shell.style.userSelect = '';
+        shell.style.filter = '';
+        shell.removeAttribute('data-gonce-locked');
+      }
+      if (main) main.style.visibility = '';
+      if (body) body.style.overflow = '';
+    }
+  }
+
+  function destroyLockUI(){
+    var el = document.getElementById('gonce-lock-screen');
+    if (el) el.remove();
+  }
+
+  function showBrokenLock(reason){
+    destroyLockUI();
+    freezeApp(true);
+
+    var wrap = document.createElement('div');
+    wrap.id = 'gonce-lock-screen';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at top,#0f172a 0%,#020617 55%,#000 100%);font-family:Inter,system-ui,sans-serif;';
+
+    var reasonHtml = reason
+      ? '<p style="margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:11px;font-weight:800;line-height:1.4;">' + reason + '</p>'
+      : '';
+
+    wrap.innerHTML =
+      '<div style="width:100%;max-width:370px;background:#fff;border-radius:26px;padding:26px 22px 20px;box-shadow:0 30px 60px rgba(0,0,0,.45);text-align:center;">' +
+        '<div style="width:70px;height:70px;margin:0 auto 12px;border-radius:22px;background:linear-gradient(145deg,#fee2e2,#fecaca);display:flex;align-items:center;justify-content:center;">' +
+          '<i class="fa-solid fa-file-circle-exclamation" style="font-size:30px;color:#dc2626;"></i>' +
+        '</div>' +
+        '<h2 style="margin:0;font-size:19px;font-weight:900;color:#0f172a;">File Terkunci / Tidak Valid</h2>' +
+        '<p style="margin:8px 0 0;font-size:12px;color:#64748b;line-height:1.5;">Salinan ini dilindungi lisensi Gonce.<br>Tanpa PIN resmi, aplikasi <b>tidak dapat dijalankan</b>.</p>' +
+        '<p style="margin:10px 0 0;font-size:11px;color:#00AA13;font-weight:800;">Lisensi: ' + String(GONCE_LICENSE_TO).replace(/[<>&]/g,'') + '</p>' +
+        reasonHtml +
+        '<div style="margin-top:16px;text-align:left;">' +
+          '<label style="font-size:11px;font-weight:800;color:#334155;">PIN Pemilik</label>' +
+          '<input id="gonce-lock-pin" type="password" autocomplete="off" placeholder="Masukkan PIN untuk memperbaiki akses" ' +
+            'style="margin-top:6px;width:100%;box-sizing:border-box;border:2px solid #e2e8f0;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:700;outline:none;" />' +
+        '</div>' +
+        '<button id="gonce-lock-btn" type="button" style="margin-top:12px;width:100%;border:0;border-radius:14px;padding:13px;background:#00AA13;color:#fff;font-weight:900;font-size:13px;cursor:pointer;">Buka dengan PIN</button>' +
+        '<p style="margin:14px 0 0;font-size:10px;color:#94a3b8;line-height:1.45;">Jika Anda mengunduh file ini tanpa izin, hubungi pemilik lisensi.<br>© Gonce — penggunaan tanpa PIN dianggap salinan tidak valid.</p>' +
+      '</div>';
+
+    (document.body || document.documentElement).appendChild(wrap);
+
+    var input = document.getElementById('gonce-lock-pin');
+    var btn = document.getElementById('gonce-lock-btn');
+
+    function fail(msg){
+      var old = wrap.querySelector('.gonce-lock-err');
+      if (old) old.remove();
+      var p = document.createElement('p');
+      p.className = 'gonce-lock-err';
+      p.style.cssText = 'margin:10px 0 0;font-size:11px;color:#b91c1c;font-weight:800;';
+      p.textContent = msg || 'PIN salah — file tetap terkunci.';
+      btn.parentNode.insertBefore(p, btn);
+      if (input) { input.value = ''; input.focus(); }
+    }
+
+    function tryUnlock(){
+      var pin = (input && input.value || '').trim();
+      if (!pin) { fail('Masukkan PIN terlebih dahulu.'); return; }
+      if (!hostOk()) { fail('Domain ini tidak diizinkan. File dianggap tidak valid di sini.'); return; }
+      if (pin !== GONCE_ACCESS_PIN) {
+        fail('PIN salah. File tetap rusak/terkunci.');
+        return;
+      }
+      markUnlocked();
+      destroyLockUI();
+      freezeApp(false);
+      if (typeof showToast === 'function') showToast('Lisensi valid — Gonce dibuka', 'success');
+    }
+
+    if (btn) btn.addEventListener('click', tryUnlock);
+    if (input) {
+      input.addEventListener('keydown', function(e){ if (e.key === 'Enter') tryUnlock(); });
+      setTimeout(function(){ try { input.focus(); } catch(e){} }, 150);
+    }
+  }
+
+  function enforce(){
+    if (!hostOk()) {
+      showBrokenLock('Domain tidak terdaftar. Salinan ini tidak valid di perangkat/host ini.');
+      return;
+    }
+    if (unlocked()) {
+      destroyLockUI();
+      freezeApp(false);
+      return;
+    }
+    showBrokenLock('');
+  }
+
+  // Blokir secepat mungkin
+  function boot(){
+    try { enforce(); } catch(e){ showBrokenLock('Error proteksi — file tidak dapat dibuka.'); }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+  window.addEventListener('load', boot);
+
+  // Jaga agar tidak dibuka diam-diam: cek ulang berkala
+  setInterval(function(){
+    if (!unlocked()) {
+      freezeApp(true);
+      if (!document.getElementById('gonce-lock-screen')) showBrokenLock('');
+    }
+  }, 2500);
+
+  // Blokir beberapa shortcut umum (bukan proteksi mutlak)
+  document.addEventListener('keydown', function(e){
+    if (unlocked()) return;
+    // biarkan user mengetik di input PIN
+    var t = e.target;
+    if (t && (t.id === 'gonce-lock-pin' || t.closest && t.closest('#gonce-lock-screen'))) return;
+    if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) || (e.ctrlKey && (e.key === 'u' || e.key === 'U' || e.key === 's' || e.key === 'S'))) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+
+  window.gonceLockLogout = function(){
+    markLocked();
+    enforce();
+  };
 })();
 </script>
 

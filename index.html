@@ -13470,3 +13470,128 @@ setInterval(function(){
   document.addEventListener('visibilitychange',function(){if(document.hidden)simpan();else pulihkan()});
 })();
 </script>
+<script>
+/* ===== SINKRON AKTIVITAS PENGGUNA <-> ADMIN + TAB SEMUA ===== */
+(function(){
+  var GAS='https://script.google.com/macros/s/AKfycbwYP7aC7Y-oXAjFvZWZNNwf-hewAWK_i7RrOwIkRD7i4vdDJJU4LnNkU4PUGVH7odJeKg/exec';
+  var KEY='gonce_aktivitas_saya_v1';
+  var lihatSemua=false;
+
+  function baca(){try{var d=JSON.parse(localStorage.getItem(KEY)||'{}');return{orders:Array.isArray(d.orders)?d.orders:[],topups:Array.isArray(d.topups)?d.topups:[]}}catch(e){return{orders:[],topups:[]}}}
+  function tulis(d){try{localStorage.setItem(KEY,JSON.stringify({orders:d.orders.slice(0,100),topups:d.topups.slice(0,100)}))}catch(e){}}
+  function gabung(list,baru){
+    (baru||[]).forEach(function(o){
+      if(!o||!o.id)return;
+      var i=list.findIndex(function(x){return String(x.id)===String(o.id)});
+      if(i>=0)list[i]=Object.assign({},list[i],o);else list.unshift(o);
+    });
+    return list;
+  }
+  function ambilDataServer(json){
+    if(!json)return null;
+    if(json.data&&typeof json.data==='object'&&!Array.isArray(json.data))return json.data;
+    if(Array.isArray(json.rows)&&json.rows[0])return json.rows[0].data||json.rows[0];
+    if(Array.isArray(json.data)&&json.data[0])return json.data[0].data||json.data[0];
+    if(json.state)return json.state;
+    return null;
+  }
+  function tarikDariServer(){
+    return fetch(GAS+'?action=getState&t='+Date.now())
+      .then(function(r){return r.json()})
+      .then(function(json){
+        var d=ambilDataServer(json);
+        if(!d)return;
+        var lokal=baca();
+        gabung(lokal.orders,d.adminOrders||[]);
+        gabung(lokal.orders,d.adminUserOrderHistory||[]);
+        gabung(lokal.orders,d.orderHistory||[]);
+        gabung(lokal.topups,d.adminTopupRequests||[]);
+        gabung(lokal.topups,(d.adminTopupHistory||[]).map(function(r){return Object.assign({status:'approved'},r)}));
+        tulis(lokal);
+        try{if(typeof adminOrders!=='undefined'&&Array.isArray(adminOrders))gabung(adminOrders,d.adminOrders||[])}catch(e){}
+        try{if(typeof adminTopupRequests!=='undefined'&&Array.isArray(adminTopupRequests))gabung(adminTopupRequests,d.adminTopupRequests||[])}catch(e){}
+        try{
+          if(typeof state!=='undefined'&&state){
+            if(!Array.isArray(state.orderHistory))state.orderHistory=[];
+            gabung(state.orderHistory,lokal.orders);
+            if(state.activeOrder){
+              var cocok=lokal.orders.find(function(o){return String(o.id)===String(state.activeOrder.id)});
+              if(cocok)state.activeOrder=Object.assign({},state.activeOrder,cocok);
+            }
+          }
+        }catch(e){}
+        if(typeof renderActivity==='function')renderActivity();
+      }).catch(function(){});
+  }
+  function kirimKeServer(){
+    /* Baca dulu, gabung, baru kirim: tidak menimpa data pihak lain */
+    return fetch(GAS+'?action=getState&t='+Date.now())
+      .then(function(r){return r.json()}).catch(function(){return null})
+      .then(function(json){
+        var d=ambilDataServer(json)||{};
+        var lokal=baca();
+        d.adminOrders=gabung(Array.isArray(d.adminOrders)?d.adminOrders:[],typeof adminOrders!=='undefined'?adminOrders:[]);
+        gabung(d.adminOrders,lokal.orders);
+        d.adminUserOrderHistory=gabung(Array.isArray(d.adminUserOrderHistory)?d.adminUserOrderHistory:[],lokal.orders);
+        d.adminTopupRequests=gabung(Array.isArray(d.adminTopupRequests)?d.adminTopupRequests:[],typeof adminTopupRequests!=='undefined'?adminTopupRequests:[]);
+        gabung(d.adminTopupRequests,lokal.topups);
+        d.orderHistory=lokal.orders;
+        return fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+          body:JSON.stringify({table:'gonce_state',rows:[{id:'utama',data:d,updated_at:new Date().toISOString()}],replace:true})});
+      }).catch(function(){});
+  }
+  window.tarikAktivitasDariAdmin=tarikDariServer;
+  window.kirimAktivitasKeAdmin=kirimKeServer;
+
+  /* Admin ubah status / pengguna pesan: langsung kirim */
+  Object.keys(window).forEach(function(nama){
+    if(/order|topup/i.test(nama)&&/status|confirm|proses|selesai|update|submit|start/i.test(nama)
+       &&typeof window[nama]==='function'&&!window[nama].__sinkronAkt){
+      var asli=window[nama];
+      window[nama]=function(){
+        var r=asli.apply(this,arguments);
+        setTimeout(function(){if(typeof simpanAktivitasSaya==='function')simpanAktivitasSaya();kirimKeServer()},600);
+        return r;
+      };
+      window[nama].__sinkronAkt=true;
+    }
+  });
+
+  /* Tab SEMUA: seluruh riwayat dalam satu daftar */
+  function pasangTabSemua(){
+    var tabAktif=document.getElementById('tab-active-orders');
+    if(!tabAktif||document.getElementById('tab-all-orders'))return;
+    var btn=document.createElement('button');
+    btn.id='tab-all-orders';btn.type='button';btn.textContent='Semua';
+    btn.className='flex-1 py-2.5 text-xs font-bold rounded-lg text-slate-500 transition';
+    btn.onclick=function(){lihatSemua=true;renderSemua()};
+    tabAktif.parentNode.appendChild(btn);
+    ['tab-active-orders','tab-done-orders'].forEach(function(id){
+      var el=document.getElementById(id);
+      if(el)el.addEventListener('click',function(){lihatSemua=false});
+    });
+  }
+  function labelStatus(o){
+    var st=String(o.status||'baru').toLowerCase();
+    if(st==='selesai'||st==='approved')return['Selesai','#DCFCE7','#15803D'];
+    if(st==='proses')return['Diproses Admin','#FEF3C7','#B45309'];
+    if(st==='pending')return['Menunggu Admin','#E0E7FF','#4338CA'];
+    if(st==='rejected'||st==='ditolak')return['Ditolak','#FEE2E2','#B91C1C'];
+    return['Menunggu Admin','#E0E7FF','#4338CA'];
+  }
+  function renderSemua(){
+    var list=document.getElementById('activity-list');
+    if(!list)return;
+    var d=baca();
+    var semua=d.orders.map(function(o){return Object.assign({_jenis:'order'},o)})
+      .concat(d.topups.map(function(r){return Object.assign({_jenis:'topup',service:'TopUp GoncePay',pickup:r.method||'Top Up',dest:r.note||'',price:r.amount},r)}))
+      .sort(function(a,b){return (b.createdAt||Date.parse(b.date||0)||0)-(a.createdAt||Date.parse(a.date||0)||0)});
+    if(!semua.length){list.innerHTML='<div class="bg-white rounded-2xl p-8 text-center border border-slate-100 text-xs text-slate-400">Belum ada riwayat pemesanan.</div>';return}
+    list.innerHTML=semua.map(function(o){
+      var s=labelStatus(o);
+      var tgl=o.createdAt?new Date(o.createdAt).toLocaleString('id-ID'):(o.date||'');
+      return '<div class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm">'
+        +'<div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold text-slate-800">'+(o.service||'Pesanan')+'</span>'
+        +'<span style="background:'+s[1]+';color:'+s[2]+'" class="text-[10px] font-bold px-2 py-0.5 rounded-full">'+s[0]+'</span></div>'
+        +'<p class="text-sm font-black text-slate-900 mt-1">'+o.id+'</p>'
+        +'<p

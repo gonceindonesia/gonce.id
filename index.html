@@ -3140,7 +3140,7 @@
                 const d = JSON.parse(raw);
                 
                 if (d.serviceTariffs) serviceTariffs = d.serviceTariffs;
-                if (Array.isArray(d.vouchers)) vouchers = d.vouchers;
+                if (Array.isArray(d.vouchers)) { vouchers = (function(arr){var _tomb={};try{_tomb=JSON.parse(localStorage.getItem('gonce_deleted_ids_v1')||'{}');}catch(e){}var _del=(_tomb.voucher||[]).map(function(x){return String(x).toUpperCase();});var _demo=['KITAHEMAT','KITAAMAN','KIRIMHOKI','RIDE5K','FOOD10K','CAR15K','HEMAT5K','DISKON10K'];return (arr||[]).filter(function(v){if(!v)return false;var c=String(v.code||v.id||'').toUpperCase();if(!c)return false;if(_del.indexOf(c)>=0)return false;if(_demo.indexOf(c)>=0)return false;return true;});})(d.vouchers); window.vouchers = vouchers; }
                 if (Array.isArray(d.mitraStores)) mitraStores = d.mitraStores.filter(s => !isDemoMitraStore(s));
                 if (Array.isArray(d.gonfoodStoresData)) {
                     gonfoodStoresData.length = 0;
@@ -3179,7 +3179,7 @@
                         const d = json.data;
                         
                         if (d.serviceTariffs) serviceTariffs = d.serviceTariffs;
-                        if (Array.isArray(d.vouchers)) vouchers = d.vouchers;
+                        if (Array.isArray(d.vouchers)) { vouchers = (function(arr){var _tomb={};try{_tomb=JSON.parse(localStorage.getItem('gonce_deleted_ids_v1')||'{}');}catch(e){}var _del=(_tomb.voucher||[]).map(function(x){return String(x).toUpperCase();});var _demo=['KITAHEMAT','KITAAMAN','KIRIMHOKI','RIDE5K','FOOD10K','CAR15K','HEMAT5K','DISKON10K'];return (arr||[]).filter(function(v){if(!v)return false;var c=String(v.code||v.id||'').toUpperCase();if(!c)return false;if(_del.indexOf(c)>=0)return false;if(_demo.indexOf(c)>=0)return false;return true;});})(d.vouchers); window.vouchers = vouchers; }
                         if (Array.isArray(d.mitraStores)) mitraStores = d.mitraStores;
                         if (Array.isArray(d.gonfoodStoresData)) gonfoodStoresData = d.gonfoodStoresData;
                         if (Array.isArray(d.adminDrivers)) adminDrivers = d.adminDrivers;
@@ -10416,7 +10416,7 @@ window.addEventListener('load', () => {
       if (st[0] && st[0].data) {
         const d = st[0].data;
         if (d.serviceTariffs) serviceTariffs = d.serviceTariffs;
-        if (Array.isArray(d.vouchers)) vouchers = d.vouchers;
+        if (Array.isArray(d.vouchers)) { vouchers = (function(arr){var _tomb={};try{_tomb=JSON.parse(localStorage.getItem('gonce_deleted_ids_v1')||'{}');}catch(e){}var _del=(_tomb.voucher||[]).map(function(x){return String(x).toUpperCase();});var _demo=['KITAHEMAT','KITAAMAN','KIRIMHOKI','RIDE5K','FOOD10K','CAR15K','HEMAT5K','DISKON10K'];return (arr||[]).filter(function(v){if(!v)return false;var c=String(v.code||v.id||'').toUpperCase();if(!c)return false;if(_del.indexOf(c)>=0)return false;if(_demo.indexOf(c)>=0)return false;return true;});})(d.vouchers); window.vouchers = vouchers; }
         if (Array.isArray(d.gonfoodStoresData)) gonfoodStoresData = d.gonfoodStoresData;
         if (d.notifications) notifStore = d.notifications;
                 if (d.branding && (d.branding.logo || d.branding.bannerTop || d.branding.bannerBottom || d.branding.qris)) {
@@ -12785,7 +12785,20 @@ setInterval(function(){
         if(!j[0] || !j[0].data) return;
         var d = j[0].data;
         if(Array.isArray(d.vouchers) && typeof vouchers!=='undefined'){
-          vouchers = d.vouchers;
+          // Filter voucher yang sudah dihapus / demo agar tidak muncul lagi
+          var _tomb = {};
+          try { _tomb = JSON.parse(localStorage.getItem('gonce_deleted_ids_v1')||'{}'); } catch(e){}
+          var _del = (_tomb.voucher||[]).map(function(x){return String(x).toUpperCase();});
+          var _demo = ['KITAHEMAT','KITAAMAN','KIRIMHOKI','RIDE5K','FOOD10K','CAR15K','HEMAT5K','DISKON10K'];
+          vouchers = d.vouchers.filter(function(v){
+            if(!v) return false;
+            var c = String(v.code||v.id||'').toUpperCase();
+            if(!c) return false;
+            if(_del.indexOf(c)>=0) return false;
+            if(_demo.indexOf(c)>=0) return false;
+            return true;
+          });
+          window.vouchers = vouchers;
           if(typeof renderAdminVouchers==='function') renderAdminVouchers();
           if(typeof renderPromos==='function') renderPromos();
         }
@@ -12799,5 +12812,491 @@ setInterval(function(){
   }
   window.addEventListener('load', function(){ setTimeout(tarik, 1500); });
   setTimeout(tarik, 2500);
+})();
+</script>
+
+<script>
+/* ===== GONCE FIX v3: Voucher hapus permanen + Aktivitas pesanan lengkap + Hapus demo ===== */
+(function(){
+  'use strict';
+
+  var DEMO_VOUCHER_CODES = ['KITAHEMAT','KITAAMAN','KIRIMHOKI','RIDE5K','FOOD10K','CAR15K','HEMAT5K','DISKON10K'];
+  var TOMB_KEY = 'gonce_deleted_ids_v1';
+  var GAS = 'https://script.google.com/macros/s/AKfycbwYP7aC7Y-oXAjFvZWZNNwf-hewAWK_i7RrOwIkRD7i4vdDJJU4LnNkU4PUGVH7odJeKg/exec';
+
+  function loadTomb(){
+    try {
+      var t = JSON.parse(localStorage.getItem(TOMB_KEY) || '{}');
+      if (!t || typeof t !== 'object') t = {};
+      ['driver','user','voucher','store','pending_driver'].forEach(function(k){
+        if (!Array.isArray(t[k])) t[k] = [];
+      });
+      // selalu tandai demo voucher sebagai deleted
+      DEMO_VOUCHER_CODES.forEach(function(c){
+        var u = String(c).toUpperCase();
+        if (t.voucher.indexOf(u) < 0) t.voucher.push(u);
+      });
+      return t;
+    } catch(e){
+      return {driver:[],user:[],voucher:DEMO_VOUCHER_CODES.slice(),store:[],pending_driver:[]};
+    }
+  }
+  function saveTomb(t){
+    try { localStorage.setItem(TOMB_KEY, JSON.stringify(t)); } catch(e){}
+  }
+  function markDeleted(kind, id){
+    if (id == null || id === '') return;
+    var t = loadTomb();
+    var sid = String(id).toUpperCase();
+    if (!t[kind]) t[kind] = [];
+    if (t[kind].indexOf(sid) < 0) t[kind].push(sid);
+    saveTomb(t);
+  }
+  function isDeleted(kind, id){
+    if (id == null) return false;
+    var t = loadTomb();
+    return (t[kind] || []).indexOf(String(id).toUpperCase()) >= 0;
+  }
+  function isDemoVoucher(code){
+    return DEMO_VOUCHER_CODES.indexOf(String(code||'').toUpperCase()) >= 0;
+  }
+
+  function filterVouchersClean(arr){
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function(v){
+      if (!v) return false;
+      var code = String(v.code || v.id || '').toUpperCase();
+      if (!code) return false;
+      if (isDeleted('voucher', code)) return false;
+      if (isDemoVoucher(code)) return false;
+      return true;
+    });
+  }
+
+  function persistLocal(){
+    try { if (typeof saveSharedStateToLocal === 'function') saveSharedStateToLocal(); } catch(e){}
+  }
+
+  function forcePushVouchers(){
+    persistLocal();
+    try {
+      var d = {};
+      try { d = JSON.parse(localStorage.getItem('gonce_sync_state_v1') || '{}'); } catch(e){}
+      var clean = filterVouchersClean(typeof vouchers !== 'undefined' ? vouchers : []);
+      try { window.vouchers = clean; vouchers = clean; } catch(e){}
+      var data = {
+        serviceTariffs: d.serviceTariffs || (typeof serviceTariffs !== 'undefined' ? serviceTariffs : {}),
+        vouchers: clean,
+        gonfoodStoresData: d.gonfoodStoresData || (typeof gonfoodStoresData !== 'undefined' ? gonfoodStoresData : []),
+        notifications: d.notifications,
+        branding: (function(){ try { return JSON.parse(localStorage.getItem('gonce_branding_v1')||'{}'); } catch(e){ return {}; } })(),
+        gmapsKey: localStorage.getItem('gonce_gmaps_key') || '',
+        waAdmin: localStorage.getItem('gonce_order_wa') || '',
+        deletedIds: loadTomb()
+      };
+      // update local sync state juga
+      try {
+        d.vouchers = clean;
+        d.deletedIds = loadTomb();
+        localStorage.setItem('gonce_sync_state_v1', JSON.stringify(d));
+      } catch(e){}
+      fetch(GAS, {
+        method: 'POST',
+        headers: {'Content-Type': 'text/plain;charset=utf-8'},
+        body: JSON.stringify({
+          table: 'gonce_state',
+          rows: [{id:'utama', data: data, updated_at: new Date().toISOString()}],
+          replace: true,
+          deleted: loadTomb()
+        })
+      }).catch(function(){});
+    } catch(e){}
+  }
+
+  // ---- Hapus voucher PERMANEN (override semua definisi lama) ----
+  window.deleteAdminVoucher = function(idx){
+    if (typeof vouchers === 'undefined' || !Array.isArray(vouchers)) return;
+    idx = Number(idx);
+    if (idx < 0 || idx >= vouchers.length) return;
+    var removed = vouchers[idx];
+    if (!removed) return;
+    var code = String(removed.code || removed.id || '').toUpperCase();
+    markDeleted('voucher', code);
+    if (removed.id) markDeleted('voucher', removed.id);
+    vouchers.splice(idx, 1);
+    window.vouchers = vouchers;
+    try {
+      if (typeof state !== 'undefined' && state && state.appliedVoucher &&
+          String(state.appliedVoucher.code||'').toUpperCase() === code) {
+        state.appliedVoucher = null;
+        var textEl = document.getElementById('applied-voucher-text');
+        if (textEl) textEl.textContent = 'Pakai Voucher';
+      }
+    } catch(e){}
+    persistLocal();
+    forcePushVouchers();
+    try { if (typeof renderAdminVouchers === 'function') renderAdminVouchers(); } catch(e){}
+    try { if (typeof renderPromos === 'function') renderPromos(); } catch(e){}
+    try { if (typeof updateBookingCalculation === 'function') updateBookingCalculation(); } catch(e){}
+    if (typeof showToast === 'function') showToast('Voucher ' + (code || '') + ' dihapus permanen', 'success');
+  };
+
+  // Saat tarik data dari server: filter voucher yang sudah dihapus / demo
+  function applyVoucherFilterFromServer(){
+    try {
+      if (typeof vouchers === 'undefined') return;
+      var before = (vouchers || []).length;
+      vouchers = filterVouchersClean(vouchers);
+      window.vouchers = vouchers;
+      if (vouchers.length !== before) {
+        persistLocal();
+        forcePushVouchers();
+      }
+      try { if (typeof renderAdminVouchers === 'function') renderAdminVouchers(); } catch(e){}
+      try { if (typeof renderPromos === 'function') renderPromos(); } catch(e){}
+    } catch(e){}
+  }
+
+  // Patch tarik/sync: setelah data masuk, selalu filter
+  function hookSyncFilters(){
+    // Patch fetch yang mengembalikan gonce_state
+    if (!window.fetch.__gonceVoucherFix) {
+      var _fetch = window.fetch;
+      window.fetch = function(url, opt){
+        var p = _fetch.apply(this, arguments);
+        try {
+          var u = String(url || '');
+          if (u.indexOf('gonce_state') > -1 || u.indexOf('table=gonce_state') > -1 ||
+              (u.indexOf('script.google.com') > -1 && (!opt || !opt.method || String(opt.method).toUpperCase() === 'GET'))) {
+            return p.then(function(r){
+              return r.clone().text().then(function(t){
+                try {
+                  var j = JSON.parse(t);
+                  var data = null;
+                  if (Array.isArray(j) && j[0] && j[0].data) data = j[0].data;
+                  else if (j && j.data) data = j.data;
+                  if (data && Array.isArray(data.vouchers)) {
+                    data.vouchers = filterVouchersClean(data.vouchers);
+                    // apply immediately
+                    setTimeout(function(){
+                      try {
+                        if (typeof vouchers !== 'undefined') {
+                          vouchers = filterVouchersClean(data.vouchers);
+                          window.vouchers = vouchers;
+                          if (typeof renderAdminVouchers === 'function') renderAdminVouchers();
+                          if (typeof renderPromos === 'function') renderPromos();
+                        }
+                      } catch(e){}
+                    }, 50);
+                    setTimeout(applyVoucherFilterFromServer, 200);
+                    setTimeout(applyVoucherFilterFromServer, 800);
+                  }
+                } catch(e){}
+                return new Response(t, {status: r.status, headers: {'Content-Type': 'application/json'}});
+              });
+            });
+          }
+        } catch(e){}
+        return p;
+      };
+      window.fetch.__gonceVoucherFix = true;
+    }
+  }
+
+  // Bersihkan demo voucher saat load
+  function wipeDemoVouchers(){
+    DEMO_VOUCHER_CODES.forEach(function(c){ markDeleted('voucher', c); });
+    applyVoucherFilterFromServer();
+    // bersihkan claimed lokal
+    try {
+      var mine = JSON.parse(localStorage.getItem('gonce_my_claimed_vouchers') || '[]');
+      if (Array.isArray(mine)) {
+        localStorage.setItem('gonce_my_claimed_vouchers', JSON.stringify(
+          mine.filter(function(c){ return !isDemoVoucher(c) && !isDeleted('voucher', c); })
+        ));
+      }
+    } catch(e){}
+  }
+
+  // ========== AKTIVITAS: tampilkan pesanan Gonride / Gonfood / Goncar ==========
+  function ensureOrderArrays(){
+    try {
+      if (typeof state === 'undefined') return;
+      if (!Array.isArray(state.orderHistory)) state.orderHistory = [];
+    } catch(e){}
+    try {
+      if (typeof orderHistory === 'undefined' || !Array.isArray(orderHistory)) {
+        try { window.orderHistory = []; } catch(e){}
+      }
+    } catch(e){}
+    try {
+      if (typeof adminOrders === 'undefined' || !Array.isArray(adminOrders)) {
+        try { window.adminOrders = []; } catch(e){}
+      }
+    } catch(e){}
+  }
+
+  // Override getUserActivityOrders agar selalu menggabungkan semua sumber
+  window.getUserActivityOrders = function(){
+    ensureOrderArrays();
+    var map = {};
+    function put(o, defaults){
+      if (!o) return;
+      var id = String(o.id || o.orderId || '');
+      if (!id) {
+        // buat id stabil dari data
+        id = 'ORD-' + String(o.service||'X').slice(0,4).toUpperCase() + '-' +
+             String((o.pickup||'') + (o.dest||'') + (o.createdAt||o.date||'')).length +
+             '-' + String(o.price||0);
+      }
+      var prev = map[id];
+      var merged = Object.assign({}, defaults || {}, prev || {}, o, { id: id });
+      // status normalisasi
+      var st = String(merged.status || 'baru').toLowerCase();
+      if (st === 'whatsapp' || st === 'wa' || st === 'dikirim') st = 'baru';
+      if (st === 'done' || st === 'completed' || st === 'finish') st = 'selesai';
+      if (st === 'processing' || st === 'on_progress') st = 'proses';
+      merged.status = st;
+      if (!merged.createdAt) {
+        if (merged.date) {
+          var parsed = Date.parse(merged.date);
+          merged.createdAt = isNaN(parsed) ? Date.now() : parsed;
+        } else {
+          merged.createdAt = Date.now();
+        }
+      }
+      map[id] = merged;
+    }
+
+    try {
+      (typeof adminOrders !== 'undefined' && Array.isArray(adminOrders) ? adminOrders : []).forEach(function(o){
+        put(o);
+      });
+    } catch(e){}
+
+    try {
+      if (state && state.activeOrder) put(state.activeOrder);
+    } catch(e){}
+
+    try {
+      (typeof orderHistory !== 'undefined' && Array.isArray(orderHistory) ? orderHistory : []).forEach(function(o){
+        put(o, { status: 'selesai' });
+      });
+    } catch(e){}
+
+    try {
+      if (state && Array.isArray(state.orderHistory)) {
+        state.orderHistory.forEach(function(o){
+          put(o);
+        });
+      }
+    } catch(e){}
+
+    // Food orders yang mungkin tersimpan terpisah
+    try {
+      var foodHist = JSON.parse(localStorage.getItem('gonce_food_order_history') || '[]');
+      if (Array.isArray(foodHist)) foodHist.forEach(function(o){ put(o); });
+    } catch(e){}
+
+    return Object.values(map);
+  };
+
+  // Pastikan pushAdminOrderFromActive juga menyimpan ke state.orderHistory
+  if (typeof window.pushAdminOrderFromActive === 'function') {
+    var _push = window.pushAdminOrderFromActive;
+    window.pushAdminOrderFromActive = function(order){
+      var r = _push.apply(this, arguments);
+      try {
+        if (order && order.id) {
+          ensureOrderArrays();
+          if (state && Array.isArray(state.orderHistory)) {
+            if (!state.orderHistory.some(function(x){ return String(x.id) === String(order.id); })) {
+              state.orderHistory.unshift(Object.assign({}, order, {
+                status: order.status || 'baru',
+                statusText: order.statusText || 'Dikirim ke Admin',
+                createdAt: order.createdAt || Date.now()
+              }));
+            }
+          }
+          if (typeof orderHistory !== 'undefined' && Array.isArray(orderHistory)) {
+            if (!orderHistory.some(function(x){ return String(x.id) === String(order.id); })) {
+              orderHistory.unshift({
+                id: order.id,
+                service: order.service,
+                pickup: order.pickup,
+                dest: order.dest,
+                price: order.price,
+                date: new Date().toLocaleString('id-ID', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }),
+                createdAt: Date.now(),
+                status: 'baru'
+              });
+            }
+          }
+          persistLocal();
+          try { if (typeof renderActivity === 'function') renderActivity(); } catch(e){}
+        }
+      } catch(e){}
+      return r;
+    };
+  } else {
+    window.pushAdminOrderFromActive = function(order){
+      if (!order || !order.id) return;
+      ensureOrderArrays();
+      if (!Array.isArray(adminOrders)) adminOrders = [];
+      if (!adminOrders.some(function(o){ return String(o.id) === String(order.id); })) {
+        adminOrders.unshift({
+          id: order.id,
+          service: order.service || 'Gonride',
+          pickup: order.pickup || '-',
+          dest: order.dest || '-',
+          price: Number(order.price) || 0,
+          pemesan: order.pemesan || 'Pelanggan',
+          payment: order.payment || 'Tunai',
+          note: order.note || '-',
+          voucher: order.voucher || null,
+          discount: order.discount || 0,
+          status: 'baru',
+          createdAt: Date.now()
+        });
+      }
+      if (state) {
+        if (!Array.isArray(state.orderHistory)) state.orderHistory = [];
+        if (!state.orderHistory.some(function(x){ return String(x.id) === String(order.id); })) {
+          state.orderHistory.unshift(Object.assign({}, order, { status: 'baru', createdAt: Date.now() }));
+        }
+      }
+      persistLocal();
+      try { if (typeof renderActivity === 'function') renderActivity(); } catch(e){}
+    };
+  }
+
+  // Patch submitFoodOrderToWA agar masuk ke aktivitas
+  function patchFoodOrderHistory(){
+    if (typeof window.submitFoodOrderToWA !== 'function') return false;
+    if (window.submitFoodOrderToWA.__activityFix) return true;
+    var orig = window.submitFoodOrderToWA;
+    window.submitFoodOrderToWA = function(){
+      var result = orig.apply(this, arguments);
+      try {
+        ensureOrderArrays();
+        var storeName = '-';
+        try {
+          if (typeof currentFoodStore !== 'undefined' && currentFoodStore && currentFoodStore.name) storeName = currentFoodStore.name;
+        } catch(e){}
+        var addr = '';
+        try {
+          var el = document.getElementById('food-order-address') || document.getElementById('food-dest-input');
+          if (el) addr = (el.value || '').trim();
+        } catch(e){}
+        var price = 0;
+        try {
+          var pe = document.getElementById('food-order-price-display');
+          if (pe) price = Number(String(pe.textContent || '').replace(/\D/g,'')) || 0;
+        } catch(e){}
+        var pemesan = 'Pelanggan';
+        try {
+          var u = JSON.parse(localStorage.getItem('gonce_current_user') || 'null');
+          if (u && u.name) pemesan = u.name;
+        } catch(e){}
+        var id = 'FOOD-' + Math.floor(1000 + Math.random() * 9000);
+        var order = {
+          id: id,
+          service: 'Gonfood',
+          pickup: storeName,
+          dest: addr || 'Alamat pelanggan',
+          price: price,
+          pemesan: pemesan,
+          payment: 'Tunai',
+          status: 'baru',
+          statusText: 'Dikirim via WhatsApp',
+          createdAt: Date.now()
+        };
+        if (typeof pushAdminOrderFromActive === 'function') pushAdminOrderFromActive(order);
+        try {
+          if (state) {
+            state.activeOrder = order;
+            if (!Array.isArray(state.orderHistory)) state.orderHistory = [];
+            state.orderHistory.unshift(Object.assign({}, order));
+          }
+        } catch(e){}
+        try {
+          var fh = JSON.parse(localStorage.getItem('gonce_food_order_history') || '[]');
+          if (!Array.isArray(fh)) fh = [];
+          fh.unshift(order);
+          localStorage.setItem('gonce_food_order_history', JSON.stringify(fh.slice(0, 50)));
+        } catch(e){}
+        persistLocal();
+        try { if (typeof renderActivity === 'function') renderActivity(); } catch(e){}
+        try { if (typeof syncHomeActiveOrderCard === 'function') syncHomeActiveOrderCard(); } catch(e){}
+      } catch(e){ console.warn('food activity fix', e); }
+      return result;
+    };
+    window.submitFoodOrderToWA.__activityFix = true;
+    return true;
+  }
+
+  // Patch startOrderSimulation / order ride agar selalu ke history
+  function patchRideOrderHistory(){
+    // startOrderSimulation sudah ada di voucher fix — pastikan history terisi
+    if (typeof window.startOrderSimulation === 'function' && !window.startOrderSimulation.__activityHist) {
+      var orig = window.startOrderSimulation;
+      window.startOrderSimulation = function(){
+        var before = (state && state.activeOrder) ? state.activeOrder.id : null;
+        var r = orig.apply(this, arguments);
+        setTimeout(function(){
+          try {
+            if (state && state.activeOrder && state.activeOrder.id) {
+              if (typeof pushAdminOrderFromActive === 'function') pushAdminOrderFromActive(state.activeOrder);
+              ensureOrderArrays();
+              if (Array.isArray(state.orderHistory)) {
+                if (!state.orderHistory.some(function(x){ return String(x.id) === String(state.activeOrder.id); })) {
+                  state.orderHistory.unshift(Object.assign({}, state.activeOrder, { createdAt: Date.now() }));
+                }
+              }
+              persistLocal();
+              if (typeof renderActivity === 'function') renderActivity();
+            }
+          } catch(e){}
+        }, 100);
+        return r;
+      };
+      window.startOrderSimulation.__activityHist = true;
+    }
+  }
+
+  // Override renderActivity sedikit lebih aman: pakai getUserActivityOrders baru
+  // (fungsi asli sudah memanggil getUserActivityOrders — cukup override getter)
+
+  function boot(){
+    hookSyncFilters();
+    wipeDemoVouchers();
+    applyVoucherFilterFromServer();
+    forcePushVouchers();
+    patchFoodOrderHistory();
+    patchRideOrderHistory();
+    setTimeout(wipeDemoVouchers, 500);
+    setTimeout(wipeDemoVouchers, 1500);
+    setTimeout(applyVoucherFilterFromServer, 2000);
+    setTimeout(patchFoodOrderHistory, 800);
+    setTimeout(patchRideOrderHistory, 800);
+    setTimeout(function(){
+      try { if (typeof renderActivity === 'function') renderActivity(); } catch(e){}
+      try { if (typeof renderAdminVouchers === 'function') renderAdminVouchers(); } catch(e){}
+      try { if (typeof renderPromos === 'function') renderPromos(); } catch(e){}
+    }, 1200);
+  }
+
+  // Jangan biarkan demo wipe menghapus pesanan asli (hanya filter nama demo)
+  // Pastikan interval apply tombstone voucher tetap jalan
+  setInterval(function(){
+    applyVoucherFilterFromServer();
+  }, 10000);
+
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    setTimeout(boot, 100);
+  }
+  window.addEventListener('load', function(){ setTimeout(boot, 200); });
+
+  console.log('Gonce FIX v3: voucher permanen + aktivitas pesanan + hapus demo');
 })();
 </script>

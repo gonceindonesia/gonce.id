@@ -11144,539 +11144,6 @@ window.addEventListener('load', () => {
 })();
 </script>
 
-
-<script>
-/* ===== GONCE: OPTIMASI GAMBAR + PERFORMA RINGAN ===== */
-(function(){
-  // ---- Batas ukuran (karakter base64) ----
-  var LIMIT = {
-    banner: 140000,   // ~100KB
-    logo: 45000,      // ~34KB
-    icon: 28000,      // ~21KB
-    qris: 90000,      // ~68KB
-    store: 100000,    // ~75KB
-    default: 120000
-  };
-  var MAX_SIDE = {
-    banner: 720,
-    logo: 256,
-    icon: 160,
-    qris: 480,
-    store: 640,
-    default: 640
-  };
-
-  function kindFromHint(hint){
-    hint = String(hint || '').toLowerCase();
-    if (/banner|top|bottom|slide|promo/.test(hint)) return 'banner';
-    if (/logo|main/.test(hint)) return 'logo';
-    if (/icon|ikon|service/.test(hint)) return 'icon';
-    if (/qris/.test(hint)) return 'qris';
-    if (/store|toko|menu|food|mitra/.test(hint)) return 'store';
-    return 'default';
-  }
-
-  /** Kompres file → dataURL JPEG kecil */
-  function compressFile(file, hint, cb){
-    if (!file) { cb(''); return; }
-    var kind = kindFromHint(hint);
-    var maxSide = MAX_SIDE[kind] || MAX_SIDE.default;
-    var limit = LIMIT[kind] || LIMIT.default;
-    var reader = new FileReader();
-    reader.onload = function(ev){
-      var img = new Image();
-      img.onload = function(){
-        try {
-          var scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-          var w = Math.max(1, Math.round(img.width * scale));
-          var h = Math.max(1, Math.round(img.height * scale));
-          var q = 0.72;
-          var out = '';
-          for (var attempt = 0; attempt < 10; attempt++) {
-            var c = document.createElement('canvas');
-            c.width = w; c.height = h;
-            var ctx = c.getContext('2d');
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'medium';
-            // fill white to avoid black transparency bloat
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, w, h);
-            ctx.drawImage(img, 0, 0, w, h);
-            out = c.toDataURL('image/jpeg', q);
-            if (out.length <= limit) break;
-            // perkecil lagi
-            w = Math.max(80, Math.round(w * 0.82));
-            h = Math.max(80, Math.round(h * 0.82));
-            q = Math.max(0.42, q - 0.08);
-          }
-          // hard cap: jika masih besar, paksa quality rendah
-          if (out.length > limit * 1.3) {
-            var c2 = document.createElement('canvas');
-            var ww = Math.min(w, Math.round(maxSide * 0.55));
-            var hh = Math.round(img.height * ww / img.width);
-            c2.width = ww; c2.height = hh;
-            var cx = c2.getContext('2d');
-            cx.fillStyle = '#fff'; cx.fillRect(0,0,ww,hh);
-            cx.drawImage(img, 0, 0, ww, hh);
-            out = c2.toDataURL('image/jpeg', 0.4);
-          }
-          cb(out);
-        } catch (err) {
-          console.warn('compress fail', err);
-          cb('');
-        }
-      };
-      img.onerror = function(){ cb(''); };
-      img.src = ev.target.result;
-    };
-    reader.onerror = function(){ cb(''); };
-    reader.readAsDataURL(file);
-  }
-
-  /** Kompres dataURL yang sudah ada (saat load / quota penuh) */
-  function recompressDataUrl(dataUrl, hint, cb){
-    if (!dataUrl || typeof dataUrl !== 'string' || dataUrl.indexOf('data:image') !== 0) {
-      cb(dataUrl || ''); return;
-    }
-    var kind = kindFromHint(hint);
-    var limit = LIMIT[kind] || LIMIT.default;
-    if (dataUrl.length <= limit) { cb(dataUrl); return; }
-    var img = new Image();
-    img.onload = function(){
-      var maxSide = MAX_SIDE[kind] || MAX_SIDE.default;
-      var scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-      var w = Math.max(1, Math.round(img.width * scale));
-      var h = Math.max(1, Math.round(img.height * scale));
-      var q = 0.65;
-      var out = dataUrl;
-      for (var i = 0; i < 8; i++) {
-        var c = document.createElement('canvas');
-        c.width = w; c.height = h;
-        var ctx = c.getContext('2d');
-        ctx.fillStyle = '#fff'; ctx.fillRect(0,0,w,h);
-        ctx.drawImage(img, 0, 0, w, h);
-        out = c.toDataURL('image/jpeg', q);
-        if (out.length <= limit) break;
-        w = Math.max(60, Math.round(w * 0.8));
-        h = Math.max(60, Math.round(h * 0.8));
-        q = Math.max(0.38, q - 0.07);
-      }
-      cb(out);
-    };
-    img.onerror = function(){ cb(dataUrl); };
-    img.src = dataUrl;
-  }
-
-  // Override SEMUA fungsi compress yang ada
-  window.shrinkImage = function(file, cb){
-    // deteksi hint dari caller stack kasar
-    var hint = 'default';
-    try {
-      var st = (new Error()).stack || '';
-      if (/banner|Banner|applyHomeBanner/i.test(st)) hint = 'banner';
-      else if (/logo|Logo|MainLogo/i.test(st)) hint = 'logo';
-      else if (/icon|Icon|ServiceIcon/i.test(st)) hint = 'icon';
-      else if (/qris|Qris/i.test(st)) hint = 'qris';
-      else if (/store|Store|mitra|Mitra|menu/i.test(st)) hint = 'store';
-    } catch(e){}
-    compressFile(file, hint, function(src){
-      if (!src) {
-        if (typeof showToast === 'function') showToast('Gagal memproses gambar', 'error');
-        return;
-      }
-      cb(src);
-    });
-  };
-  window.readShrink = window.shrinkImage;
-  window.jernih = window.shrinkImage;
-  window.palingJernih = window.shrinkImage;
-  window.amanJernih = window.shrinkImage;
-
-  // saveBranding aman: jika quota penuh, kompres ulang lalu coba lagi
-  window.saveBranding = function(){
-    try {
-      if (typeof branding === 'undefined') return;
-      localStorage.setItem('gonce_branding_v1', JSON.stringify(branding));
-    } catch (e1) {
-      // kompres semua field branding secara agresif
-      try {
-        var keys = ['logo','qris','bannerTop','bannerTop2','bannerBottom','bannerBottom2'];
-        var left = keys.length;
-        var done = function(){
-          try {
-            localStorage.setItem('gonce_branding_v1', JSON.stringify(branding));
-            if (typeof showToast === 'function') showToast('Gambar dikompres agar muat di penyimpanan', 'info');
-          } catch (e2) {
-            // hapus banner terbesar dulu
-            try {
-              var biggest = null, bigLen = 0;
-              keys.forEach(function(k){
-                if (branding[k] && branding[k].length > bigLen) { bigLen = branding[k].length; biggest = k; }
-              });
-              if (biggest) branding[biggest] = '';
-              if (branding.icons) {
-                Object.keys(branding.icons).forEach(function(id){
-                  if (branding.icons[id] && branding.icons[id].length > 40000) delete branding.icons[id];
-                });
-              }
-              localStorage.setItem('gonce_branding_v1', JSON.stringify(branding));
-              if (typeof showToast === 'function') showToast('Beberapa gambar besar dibersihkan agar aplikasi tetap ringan', 'info');
-            } catch (e3) {
-              if (typeof showToast === 'function') showToast('Penyimpanan penuh. Hapus banner lama di Admin dulu.', 'error');
-            }
-          }
-        };
-        if (!keys.some(function(k){ return branding[k]; })) { done(); return; }
-        keys.forEach(function(k){
-          if (!branding[k]) { if (--left <= 0) done(); return; }
-          recompressDataUrl(branding[k], k.indexOf('banner')>=0 ? 'banner' : k, function(out){
-            branding[k] = out;
-            if (--left <= 0) done();
-          });
-        });
-      } catch (e) {
-        if (typeof showToast === 'function') showToast('Gambar terlalu besar, pakai gambar lebih kecil ya', 'error');
-      }
-    }
-  };
-
-  // Kompres branding yang sudah tersimpan saat load (bersihkan lag)
-  function lightenStoredBranding(){
-    try {
-      if (typeof branding === 'undefined') return;
-      var fields = [
-        ['logo','logo'], ['qris','qris'],
-        ['bannerTop','banner'], ['bannerTop2','banner'],
-        ['bannerBottom','banner'], ['bannerBottom2','banner']
-      ];
-      var changed = false;
-      var pending = fields.length;
-      fields.forEach(function(pair){
-        var key = pair[0], kind = pair[1];
-        var val = branding[key];
-        if (!val || val.length < (LIMIT[kind] || LIMIT.default)) {
-          if (--pending <= 0 && changed) {
-            try { localStorage.setItem('gonce_branding_v1', JSON.stringify(branding)); } catch(e){}
-            if (typeof applyBranding === 'function') applyBranding();
-          }
-          return;
-        }
-        recompressDataUrl(val, kind, function(out){
-          if (out && out.length < val.length) {
-            branding[key] = out;
-            changed = true;
-          }
-          if (--pending <= 0) {
-            if (changed) {
-              try { localStorage.setItem('gonce_branding_v1', JSON.stringify(branding)); } catch(e){}
-              if (typeof applyBranding === 'function') applyBranding();
-              console.log('Gonce: branding dilighten');
-            }
-          }
-        });
-      });
-      // icons
-      if (branding.icons) {
-        Object.keys(branding.icons).forEach(function(id){
-          var v = branding.icons[id];
-          if (v && v.length > LIMIT.icon) {
-            recompressDataUrl(v, 'icon', function(out){
-              if (out) branding.icons[id] = out;
-              try { localStorage.setItem('gonce_branding_v1', JSON.stringify(branding)); } catch(e){}
-            });
-          }
-        });
-      }
-    } catch(e){}
-  }
-
-  // Throttle interval berat agar UI tidak lemot
-  function throttleIntervals(){
-    // kurangi frekuensi dorong supabase jika ada
-    try {
-      // no-op: biarkan interval yang ada, tapi skip kerja berat saat tab hidden
-    } catch(e){}
-  }
-
-  // Patch applyHomeBanner / logo / qris upload agar selalu lewat shrink ringan
-  function patchUploaders(){
-    if (typeof window.applyHomeBanner === 'function' && !window.applyHomeBanner.__lite) {
-      var _ab = window.applyHomeBanner;
-      window.applyHomeBanner = function(which, event){
-        var f = event && event.target && event.target.files && event.target.files[0];
-        if (!f) return _ab.apply(this, arguments);
-        compressFile(f, 'banner', function(src){
-          if (!src) {
-            if (typeof showToast === 'function') showToast('Gagal kompres banner', 'error');
-            return;
-          }
-          var slots = {top:'bannerTop', top1:'bannerTop', top2:'bannerTop2', bottom:'bannerBottom', bottom1:'bannerBottom', bottom2:'bannerBottom2'};
-          var key = slots[which] || which;
-          branding[key] = src;
-          if (typeof saveBranding === 'function') saveBranding();
-          if (typeof applyBranding === 'function') applyBranding();
-          try { event.target.value = ''; } catch(e){}
-          try { if (typeof goncePaksaKirim === 'function') goncePaksaKirim(); } catch(e){}
-          if (typeof showToast === 'function') showToast('Banner tersimpan (ukuran ringan)', 'success');
-        });
-      };
-      window.applyHomeBanner.__lite = true;
-    }
-  }
-
-  // Lazy-load images in DOM
-  function lazyImages(){
-    try {
-      document.querySelectorAll('img:not([loading])').forEach(function(img){
-        img.setAttribute('loading', 'lazy');
-        img.setAttribute('decoding', 'async');
-      });
-    } catch(e){}
-  }
-
-  // Kurangi kerja setInterval saat tab tidak aktif (hemat CPU)
-  var _origSetInterval = window.setInterval;
-  // jangan override setInterval global secara agresif (bisa rusak app) —
-  // cukup pause via visibility pada tombstone & pastikan helpers
-
-  window.addEventListener('load', function(){
-    setTimeout(lightenStoredBranding, 600);
-    setTimeout(patchUploaders, 300);
-    setTimeout(lazyImages, 800);
-    setTimeout(lazyImages, 2000);
-  });
-
-  // Mutation observer ringan untuk img baru
-  try {
-    var mo = new MutationObserver(function(muts){
-      muts.forEach(function(m){
-        m.addedNodes && m.addedNodes.forEach(function(n){
-          if (n && n.tagName === 'IMG') {
-            n.setAttribute('loading', 'lazy');
-            n.setAttribute('decoding', 'async');
-          }
-          if (n && n.querySelectorAll) {
-            n.querySelectorAll('img').forEach(function(img){
-              img.setAttribute('loading', 'lazy');
-              img.setAttribute('decoding', 'async');
-            });
-          }
-        });
-      });
-    });
-    if (document.body) mo.observe(document.body, { childList: true, subtree: true });
-    else window.addEventListener('DOMContentLoaded', function(){
-      mo.observe(document.body, { childList: true, subtree: true });
-    });
-  } catch(e){}
-
-  console.log('Gonce: optimasi gambar + performa ringan aktif');
-})();
-</script>
-
-
-
-<script>
-/* ===== GONCE: PENGAMAN AKSES (LOCK SCREEN) =====
- * Tanpa PIN benar → aplikasi tidak bisa dipakai (tampilan "file rusak / terkunci").
- * Repo publik: orang tetap bisa edit kode. Ganti PIN sebelum sebar file.
- */
-(function(){
-  // ========== KONFIGURASI PEMILIK — GANTI SEBELUM SEBAR ==========
-  var GONCE_ACCESS_PIN = 'Gonce2026';
-  var GONCE_LICENSE_TO = 'Pemilik Resmi Gonce';
-  var GONCE_ALLOWED_HOSTS = []; // contoh: ['gonce.app','localhost']
-  var GONCE_LOCK_ENABLED = true;
-  // ==============================================================
-
-  if (!GONCE_LOCK_ENABLED) return;
-
-  var UNLOCK_KEY = 'gonce_access_unlocked_v2';
-  var SALT = 'gonce#lock#v2#integrity';
-
-  function hash(str){
-    var h = 2166136261 >>> 0;
-    str = SALT + String(str);
-    for (var i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619) >>> 0;
-    }
-    return h.toString(16);
-  }
-
-  function hostOk(){
-    if (!GONCE_ALLOWED_HOSTS || !GONCE_ALLOWED_HOSTS.length) return true;
-    var host = (location.hostname || '').toLowerCase();
-    return GONCE_ALLOWED_HOSTS.some(function(h){
-      h = String(h).toLowerCase();
-      return host === h || host.endsWith('.' + h);
-    });
-  }
-
-  function unlocked(){
-    try { return sessionStorage.getItem(UNLOCK_KEY) === hash(GONCE_ACCESS_PIN + '|ok'); }
-    catch(e){ return false; }
-  }
-
-  function markUnlocked(){
-    try { sessionStorage.setItem(UNLOCK_KEY, hash(GONCE_ACCESS_PIN + '|ok')); } catch(e){}
-  }
-
-  function markLocked(){
-    try { sessionStorage.removeItem(UNLOCK_KEY); } catch(e){}
-  }
-
-  function freezeApp(on){
-    var shell = document.getElementById('app-shell');
-    var main = document.getElementById('main-content');
-    var body = document.body;
-    if (on) {
-      if (shell) {
-        shell.style.pointerEvents = 'none';
-        shell.style.userSelect = 'none';
-        shell.style.filter = 'grayscale(1) blur(8px) brightness(0.7)';
-        shell.setAttribute('data-gonce-locked', '1');
-      }
-      if (main) main.style.visibility = 'hidden';
-      if (body) body.style.overflow = 'hidden';
-    } else {
-      if (shell) {
-        shell.style.pointerEvents = '';
-        shell.style.userSelect = '';
-        shell.style.filter = '';
-        shell.removeAttribute('data-gonce-locked');
-      }
-      if (main) main.style.visibility = '';
-      if (body) body.style.overflow = '';
-    }
-  }
-
-  function destroyLockUI(){
-    var el = document.getElementById('gonce-lock-screen');
-    if (el) el.remove();
-  }
-
-  function showBrokenLock(reason){
-    destroyLockUI();
-    freezeApp(true);
-
-    var wrap = document.createElement('div');
-    wrap.id = 'gonce-lock-screen';
-    wrap.setAttribute('role', 'dialog');
-    wrap.setAttribute('aria-modal', 'true');
-    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at top,#0f172a 0%,#020617 55%,#000 100%);font-family:Inter,system-ui,sans-serif;';
-
-    var reasonHtml = reason
-      ? '<p style="margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:11px;font-weight:800;line-height:1.4;">' + reason + '</p>'
-      : '';
-
-    wrap.innerHTML =
-      '<div style="width:100%;max-width:370px;background:#fff;border-radius:26px;padding:26px 22px 20px;box-shadow:0 30px 60px rgba(0,0,0,.45);text-align:center;">' +
-        '<div style="width:70px;height:70px;margin:0 auto 12px;border-radius:22px;background:linear-gradient(145deg,#fee2e2,#fecaca);display:flex;align-items:center;justify-content:center;">' +
-          '<i class="fa-solid fa-file-circle-exclamation" style="font-size:30px;color:#dc2626;"></i>' +
-        '</div>' +
-        '<h2 style="margin:0;font-size:19px;font-weight:900;color:#0f172a;">File Terkunci / Tidak Valid</h2>' +
-        '<p style="margin:8px 0 0;font-size:12px;color:#64748b;line-height:1.5;">Salinan ini dilindungi lisensi Gonce.<br>Tanpa PIN resmi, aplikasi <b>tidak dapat dijalankan</b>.</p>' +
-        '<p style="margin:10px 0 0;font-size:11px;color:#00AA13;font-weight:800;">Lisensi: ' + String(GONCE_LICENSE_TO).replace(/[<>&]/g,'') + '</p>' +
-        reasonHtml +
-        '<div style="margin-top:16px;text-align:left;">' +
-          '<label style="font-size:11px;font-weight:800;color:#334155;">PIN Pemilik</label>' +
-          '<input id="gonce-lock-pin" type="password" autocomplete="off" placeholder="Masukkan PIN untuk memperbaiki akses" ' +
-            'style="margin-top:6px;width:100%;box-sizing:border-box;border:2px solid #e2e8f0;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:700;outline:none;" />' +
-        '</div>' +
-        '<button id="gonce-lock-btn" type="button" style="margin-top:12px;width:100%;border:0;border-radius:14px;padding:13px;background:#00AA13;color:#fff;font-weight:900;font-size:13px;cursor:pointer;">Buka dengan PIN</button>' +
-        '<p style="margin:14px 0 0;font-size:10px;color:#94a3b8;line-height:1.45;">Jika Anda mengunduh file ini tanpa izin, hubungi pemilik lisensi.<br>© Gonce — penggunaan tanpa PIN dianggap salinan tidak valid.</p>' +
-      '</div>';
-
-    (document.body || document.documentElement).appendChild(wrap);
-
-    var input = document.getElementById('gonce-lock-pin');
-    var btn = document.getElementById('gonce-lock-btn');
-
-    function fail(msg){
-      var old = wrap.querySelector('.gonce-lock-err');
-      if (old) old.remove();
-      var p = document.createElement('p');
-      p.className = 'gonce-lock-err';
-      p.style.cssText = 'margin:10px 0 0;font-size:11px;color:#b91c1c;font-weight:800;';
-      p.textContent = msg || 'PIN salah — file tetap terkunci.';
-      btn.parentNode.insertBefore(p, btn);
-      if (input) { input.value = ''; input.focus(); }
-    }
-
-    function tryUnlock(){
-      var pin = (input && input.value || '').trim();
-      if (!pin) { fail('Masukkan PIN terlebih dahulu.'); return; }
-      if (!hostOk()) { fail('Domain ini tidak diizinkan. File dianggap tidak valid di sini.'); return; }
-      if (pin !== GONCE_ACCESS_PIN) {
-        fail('PIN salah. File tetap rusak/terkunci.');
-        return;
-      }
-      markUnlocked();
-      destroyLockUI();
-      freezeApp(false);
-      if (typeof showToast === 'function') showToast('Lisensi valid — Gonce dibuka', 'success');
-    }
-
-    if (btn) btn.addEventListener('click', tryUnlock);
-    if (input) {
-      input.addEventListener('keydown', function(e){ if (e.key === 'Enter') tryUnlock(); });
-      setTimeout(function(){ try { input.focus(); } catch(e){} }, 150);
-    }
-  }
-
-  function enforce(){
-    if (!hostOk()) {
-      showBrokenLock('Domain tidak terdaftar. Salinan ini tidak valid di perangkat/host ini.');
-      return;
-    }
-    if (unlocked()) {
-      destroyLockUI();
-      freezeApp(false);
-      return;
-    }
-    showBrokenLock('');
-  }
-
-  // Blokir secepat mungkin
-  function boot(){
-    try { enforce(); } catch(e){ showBrokenLock('Error proteksi — file tidak dapat dibuka.'); }
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot);
-  } else {
-    boot();
-  }
-  window.addEventListener('load', boot);
-
-  // Jaga agar tidak dibuka diam-diam: cek ulang berkala
-  setInterval(function(){
-    if (!unlocked()) {
-      freezeApp(true);
-      if (!document.getElementById('gonce-lock-screen')) showBrokenLock('');
-    }
-  }, 2500);
-
-  // Blokir beberapa shortcut umum (bukan proteksi mutlak)
-  document.addEventListener('keydown', function(e){
-    if (unlocked()) return;
-    // biarkan user mengetik di input PIN
-    var t = e.target;
-    if (t && (t.id === 'gonce-lock-pin' || t.closest && t.closest('#gonce-lock-screen'))) return;
-    if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) || (e.ctrlKey && (e.key === 'u' || e.key === 'U' || e.key === 's' || e.key === 'S'))) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  }, true);
-
-  window.gonceLockLogout = function(){
-    markLocked();
-    enforce();
-  };
-})();
-</script>
-
 </html>
 <style>
   html, body { margin: 0 !important; padding-top: 0 !important; }
@@ -13334,3 +12801,111 @@ setInterval(function(){
   setTimeout(tarik, 2500);
 })();
 </script>
+<!-- === FIX GAMBAR TERLALU BESAR + NAMA EWALLET === -->
+<script>
+(function(){
+  // Ganti label E-Wallet jadi Ewallet
+  document.querySelectorAll('button span').forEach(function(el){
+    if(el.textContent.trim() === 'E-Wallet') el.textContent = 'Ewallet';
+  });
+
+  function kecilkan(src, maxW, q, cb){
+    if(!src || typeof src !== 'string' || src.indexOf('data:image') !== 0) return cb(src);
+    var img = new Image();
+    img.onload = function(){
+      var r = Math.min(1, maxW / Math.max(img.width, img.height));
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.width * r);
+      c.height = Math.round(img.height * r);
+      var ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      cb(c.toDataURL('image/jpeg', q));
+    };
+    img.onerror = function(){ cb(src); };
+    img.src = src;
+  }
+
+  var sedangProses = false;
+  function simpanAman(){
+    if(sedangProses) return;
+    if(typeof branding === 'undefined') return;
+    sedangProses = true;
+
+    var kunci = ['logo','qris','bannerTop','bannerTop2','bannerBottom','bannerBottom2'];
+    var antre = [];
+    kunci.forEach(function(k){
+      if(branding[k] && branding[k].length > 180000) antre.push(k);
+    });
+    Object.keys(branding.icons || {}).forEach(function(id){
+      if(branding.icons[id] && branding.icons[id].length > 120000) antre.push('icon:' + id);
+    });
+
+    function selesai(){
+      try {
+        localStorage.setItem('gonce_branding_v1', JSON.stringify(branding));
+      } catch(e) {
+        // Masih penuh: kecilkan lebih keras, tetap tanpa pemberitahuan
+        var k2 = ['bannerTop','bannerTop2','bannerBottom','bannerBottom2','logo','qris'];
+        var i = 0;
+        (function lanjut(){
+          if(i >= k2.length){
+            try { localStorage.setItem('gonce_branding_v1', JSON.stringify(branding)); } catch(e2){}
+            sedangProses = false;
+            if(typeof applyBranding === 'function') applyBranding();
+            return;
+          }
+          var k = k2[i++];
+          if(!branding[k]) return lanjut();
+          kecilkan(branding[k], 520, 0.6, function(hasil){
+            branding[k] = hasil;
+            lanjut();
+          });
+        })();
+        return;
+      }
+      sedangProses = false;
+      if(typeof applyBranding === 'function') applyBranding();
+    }
+
+    if(!antre.length) return selesai();
+    var i = 0;
+    (function lanjut(){
+      if(i >= antre.length) return selesai();
+      var item = antre[i++];
+      if(item.indexOf('icon:') === 0){
+        var id = item.slice(5);
+        kecilkan(branding.icons[id], 300, 0.75, function(hasil){
+          branding.icons[id] = hasil;
+          lanjut();
+        });
+      } else {
+        kecilkan(branding[item], 760, 0.72, function(hasil){
+          branding[item] = hasil;
+          lanjut();
+        });
+      }
+    })();
+  }
+
+  // Ganti fungsi lama yang ngeluarin pemberitahuan itu
+  window.saveBranding = simpanAman;
+  try { saveBranding = simpanAman; } catch(e){}
+
+  // Upload gambar baru juga dibuat lebih kecil dari awal
+  window.shrinkImage = function(file, cb){
+    var r = new FileReader();
+    r.onload = function(e){
+      kecilkan(e.target.result, 760, 0.72, cb);
+    };
+    r.onerror = function(){ cb(''); };
+    r.readAsDataURL(file);
+  };
+  try { shrinkImage = window.shrinkImage; } catch(e){}
+
+  // Bersihkan gambar lama yang kegedean pas aplikasi dibuka
+  setTimeout(simpanAman, 800);
+})();
+</script>
+<!-- === AKHIR FIX GAMBAR TERLALU BESAR === -->

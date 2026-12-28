@@ -14665,3 +14665,176 @@ setInterval(function(){
   setInterval(perbarui,3000);
 })();
 </script>
+<script>
+/* ===== HAPUS PENGGUNA DOBEL DI ADMIN (NOMOR SAMA = SATU) ===== */
+(function(){
+  function nomor(x){return String(x||'').replace(/\D/g,'').replace(/^62/,'0')}
+  function bersihkan(){
+    try{
+      if(typeof adminUsersData==='undefined'||!Array.isArray(adminUsersData))return;
+      var peta={},hasil=[],berubah=false;
+      adminUsersData.forEach(function(u){
+        if(!u)return;
+        var kunci=nomor(u.phone||u.telepon||u.wa)||String(u.id||'');
+        if(!kunci){hasil.push(u);return}
+        if(!peta[kunci]){
+          peta[kunci]=u;
+          hasil.push(u);
+        }else{
+          berubah=true;
+          var lama=peta[kunci];
+          var gabung=Object.assign({},u,lama);
+          gabung.balance=Math.max(Number(lama.balance)||0,Number(u.balance)||0);
+          if(!gabung.name||gabung.name==='Pengguna')gabung.name=u.name||lama.name;
+          var i=hasil.indexOf(lama);
+          if(i>=0)hasil[i]=gabung;
+          peta[kunci]=gabung;
+        }
+      });
+      if(berubah){
+        adminUsersData.length=0;
+        hasil.forEach(function(u){adminUsersData.push(u)});
+        if(typeof renderAdminUsersPage==='function')renderAdminUsersPage();
+        if(typeof saveSharedStateToLocal==='function')saveSharedStateToLocal();
+      }
+    }catch(e){}
+  }
+  bersihkan();
+  setTimeout(bersihkan,1500);
+  setInterval(bersihkan,2500);
+})();
+</script>
+<script>
+/* ===== HAPUS PENGGUNA ADMIN PERMANEN (TIDAK BALIK DARI SHEET) ===== */
+(function(){
+  var KEY='gonce_deleted_users_v1';
+  function nomor(x){return String(x||'').replace(/\D/g,'').replace(/^62/,'0')}
+  function daftarHapus(){
+    try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}
+  }
+  function catatHapus(hp){
+    var d=daftarHapus();
+    if(d.indexOf(hp)===-1)d.push(hp);
+    localStorage.setItem(KEY,JSON.stringify(d));
+  }
+  function saring(){
+    try{
+      if(typeof adminUsersData==='undefined'||!Array.isArray(adminUsersData))return;
+      var d=daftarHapus();
+      if(!d.length)return;
+      var sebelum=adminUsersData.length;
+      for(var i=adminUsersData.length-1;i>=0;i--){
+        if(d.indexOf(nomor(adminUsersData[i].phone||adminUsersData[i].telepon))>-1)adminUsersData.splice(i,1);
+      }
+      if(adminUsersData.length!==sebelum){
+        if(typeof renderAdminUsersPage==='function')renderAdminUsersPage();
+        if(typeof saveSharedStateToLocal==='function')saveSharedStateToLocal();
+      }
+    }catch(e){}
+  }
+  var menunggu='';
+  document.addEventListener('click',function(e){
+    var tombol=e.target.closest('button');
+    if(!tombol)return;
+    if(!tombol.querySelector('.fa-trash,.fa-trash-can')&&!/hapus/i.test(tombol.textContent||''))return;
+    var kartu=tombol;
+    var hp='';
+    for(var i=0;i<6&&kartu;i++){
+      var cocok=(kartu.textContent||'').match(/0\d{9,13}/);
+      if(cocok){hp=nomor(cocok[0]);break}
+      kartu=kartu.parentElement;
+    }
+    if(!hp)return;
+    e.preventDefault();
+    e.stopPropagation();
+    if(menunggu!==hp){
+      menunggu=hp;
+      if(typeof showToast==='function')showToast('Ketuk tong sampah sekali lagi untuk menghapus '+hp,'info');
+      setTimeout(function(){if(menunggu===hp)menunggu=''},3000);
+      return;
+    }
+    menunggu='';
+    catatHapus(hp);
+    saring();
+    if(typeof showToast==='function')showToast('Pengguna '+hp+' dihapus','success');
+  },true);
+  saring();
+  setInterval(saring,2500);
+})();
+</script>
+<script>
+/* ===== ANTI KEDIP DATA PENGGUNA: BERSIHKAN SEBELUM DIGAMBAR ===== */
+(function(){
+  function nomor(x){return String(x||'').replace(/\D/g,'').replace(/^62/,'0')}
+  function bersihkanDiam(){
+    try{
+      if(typeof adminUsersData==='undefined'||!Array.isArray(adminUsersData))return;
+      var terhapus=[];
+      try{terhapus=JSON.parse(localStorage.getItem('gonce_deleted_users_v1')||'[]')}catch(e){}
+      var peta={},hasil=[];
+      adminUsersData.forEach(function(u){
+        if(!u)return;
+        var hp=nomor(u.phone||u.telepon||u.wa);
+        if(hp&&terhapus.indexOf(hp)>-1)return;
+        var kunci=hp||String(u.id||'');
+        if(!kunci){hasil.push(u);return}
+        if(!peta[kunci]){peta[kunci]=u;hasil.push(u)}
+        else{
+          var lama=peta[kunci];
+          lama.balance=Math.max(Number(lama.balance)||0,Number(u.balance)||0);
+        }
+      });
+      if(hasil.length!==adminUsersData.length){
+        adminUsersData.length=0;
+        hasil.forEach(function(u){adminUsersData.push(u)});
+      }
+    }catch(e){}
+  }
+  function pasang(){
+    if(typeof window.renderAdminUsersPage==='function'&&!window.renderAdminUsersPage.__antiKedip){
+      var asli=window.renderAdminUsersPage;
+      window.renderAdminUsersPage=function(){
+        bersihkanDiam();
+        return asli.apply(this,arguments);
+      };
+      window.renderAdminUsersPage.__antiKedip=true;
+    }
+  }
+  pasang();
+  setTimeout(pasang,1200);
+  setTimeout(pasang,2800);
+  bersihkanDiam();
+})();
+</script>
+<script>
+/* ===== TAHAN GAMBAR ULANG DATA PENGGUNA KALAU TIDAK BERUBAH ===== */
+(function(){
+  var tandaTerakhir='';
+  function tanda(){
+    try{
+      var cari='';
+      var input=document.querySelector('input[placeholder*="Cari nama pengguna"]');
+      if(input)cari=input.value||'';
+      var isi=(typeof adminUsersData!=='undefined'?adminUsersData:[]).map(function(u){
+        return [u.phone||'',u.name||'',u.balance||0,u.tier||'',u.subscriptionUntil||u.langgananSampai||''].join('|');
+      }).join(';');
+      return cari+'#'+isi;
+    }catch(e){return String(Date.now())}
+  }
+  function pasang(){
+    if(typeof window.renderAdminUsersPage==='function'&&!window.renderAdminUsersPage.__tahanGambar){
+      var asli=window.renderAdminUsersPage;
+      window.renderAdminUsersPage=function(){
+        var t=tanda();
+        if(t===tandaTerakhir&&arguments.length===0)return;
+        tandaTerakhir=t;
+        return asli.apply(this,arguments);
+      };
+      window.renderAdminUsersPage.__tahanGambar=true;
+    }
+  }
+  pasang();
+  setTimeout(pasang,1200);
+  setTimeout(pasang,2800);
+})();
+</script>

@@ -127,17 +127,19 @@
 </style>
 
 
-<style id="gonce-black-home-icons">
-  #home-icon-1 i, #home-icon-2 i, #home-icon-3 i, #home-icon-4 i,
-  #home-icon-5 i, #home-icon-6 i, #home-icon-7 i, #home-icon-8 i {
-    color: #0f172a !important;
-  }
-  /* Header: lonceng & admin hitam */
-  button[aria-label="Notifikasi"] i.fa-bell,
-  button[aria-label="Admin"] i.fa-shield-halved,
-  button[aria-label="Masuk"] i.fa-user {
-    color: #0f172a !important;
-  }
+<style id="gonce-colorful-home-icons">
+  /* Ikon layanan beranda warna-warni (layout 4 kolom tetap) */
+  #home-icon-1 i { color: #059669 !important; } /* Gonride - hijau */
+  #home-icon-2 i { color: #ea580c !important; } /* Gonfood - oranye */
+  #home-icon-3 i { color: #2563eb !important; } /* Goncar - biru */
+  #home-icon-4 i { color: #dc2626 !important; } /* Terdekat - merah */
+  #home-icon-5 i { color: #0d9488 !important; } /* Gonsen - teal */
+  #home-icon-6 i { color: #d97706 !important; } /* TopUp - amber */
+  #home-icon-7 i { color: #7c3aed !important; } /* Mitra - ungu */
+  #home-icon-8 i { color: #8b5cf6 !important; } /* E-Wallet - violet */
+  button[aria-label="Notifikasi"] i.fa-bell { color: #0f172a !important; }
+  button[aria-label="Admin"] i.fa-shield-halved { color: #1d4ed8 !important; }
+  button[aria-label="Masuk"] i.fa-user { color: #0f172a !important; }
 </style>
 
 </head>
@@ -336,8 +338,8 @@
                             <button onclick="openBooking('Ojek Motor')" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-slate-900 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">HEMAT</span>
-                                    <div id="home-icon-1" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-[#BEF711]/40 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#BEF711] transition duration-200 overflow-hidden">
-                                        <i class="fa-solid fa-motorcycle text-slate-900 group-hover:text-slate-900 text-2xl transition"></i>
+                                    <div id="home-icon-1" class="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-emerald-100 transition duration-200 overflow-hidden">
+                                        <i class="fa-solid fa-motorcycle text-emerald-600 text-2xl transition"></i>
                                     </div>
                                 </div>
                                 <span class="text-[11px] font-bold text-slate-700 mt-1.5 text-center leading-tight">Gonride</span>
@@ -347,8 +349,8 @@
                             <button type="button" id="btn-home-gonfood" onclick="event.preventDefault();event.stopPropagation();window.openGonfoodPage&&openGonfoodPage();" class="relative z-20 flex flex-col items-center group cursor-pointer">
                                 <div class="relative pointer-events-none">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-red-600 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">FOOD</span>
-                                    <div id="home-icon-2" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-[#BEF711]/40 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#BEF711] transition duration-200 overflow-hidden">
-                                        <i class="fa-solid fa-burger text-slate-900 group-hover:text-slate-900 text-2xl transition"></i>
+                                    <div id="home-icon-2" class="w-14 h-14 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-orange-100 transition duration-200 overflow-hidden">
+                                        <i class="fa-solid fa-burger text-orange-600 text-2xl transition"></i>
                                     </div>
                                 </div>
                                 <span class="text-[11px] font-bold text-slate-700 mt-1.5 text-center leading-tight pointer-events-none">Gonfood</span>
@@ -358,8 +360,8 @@
                             <button onclick="openBooking('Mobil')" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-slate-900 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">NYAMAN</span>
-                                    <div id="home-icon-3" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-[#BEF711]/40 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#BEF711] transition duration-200 overflow-hidden">
-                                        <i class="fa-solid fa-car-side text-slate-900 group-hover:text-slate-900 text-2xl transition"></i>
+                                    <div id="home-icon-3" class="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-blue-100 transition duration-200 overflow-hidden">
+                                        <i class="fa-solid fa-car-side text-blue-600 text-2xl transition"></i>
                                     </div>
                                 </div>
                                 <span class="text-[11px] font-bold text-slate-700 mt-1.5 text-center leading-tight">Goncar</span>
@@ -369,8 +371,8 @@
                             <button onclick="switchPage('nearby')" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-red-600 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">GPS</span>
-                                    <div id="home-icon-4" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-[#BEF711]/40 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#BEF711] transition duration-200 overflow-hidden">
-                                        <i class="fa-solid fa-location-dot text-slate-900 group-hover:text-slate-900 text-2xl transition"></i>
+                                    <div id="home-icon-4" class="w-14 h-14 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-red-100 transition duration-200 overflow-hidden">
+                                        <i class="fa-solid fa-location-dot text-red-600 text-2xl transition"></i>
                                     </div>
                                 </div>
                                 <span class="text-[11px] font-bold text-slate-700 mt-1.5 text-center leading-tight">Terdekat</span>
@@ -380,8 +382,8 @@
                             <button onclick="openBooking('Gonsen')" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-slate-900 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">KIRIM</span>
-                                    <div id="home-icon-5" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-[#BEF711]/40 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#BEF711] transition duration-200 overflow-hidden">
-                                        <i class="fa-solid fa-box-open text-slate-900 group-hover:text-slate-900 text-2xl transition"></i>
+                                    <div id="home-icon-5" class="w-14 h-14 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-teal-100 transition duration-200 overflow-hidden">
+                                        <i class="fa-solid fa-box-open text-teal-600 text-2xl transition"></i>
                                     </div>
                                 </div>
                                 <span class="text-[11px] font-bold text-slate-700 mt-1.5 text-center leading-tight">Gonsen</span>
@@ -391,8 +393,8 @@
                             <button onclick="openTopUpModal()" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-[#BEF711] text-slate-900 text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">INSTAN</span>
-                                    <div id="home-icon-6" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-[#BEF711]/40 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#BEF711] transition duration-200 overflow-hidden">
-                                        <i class="fa-solid fa-credit-card text-slate-900 group-hover:text-slate-900 text-2xl transition"></i>
+                                    <div id="home-icon-6" class="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-amber-100 transition duration-200 overflow-hidden">
+                                        <i class="fa-solid fa-credit-card text-amber-600 text-2xl transition"></i>
                                     </div>
                                 </div>
                                 <span class="text-[11px] font-bold text-slate-700 mt-1.5 text-center leading-tight">TopUp</span>
@@ -402,8 +404,8 @@
                             <button id="home-mitra-btn" type="button" onclick="openMitraChoiceModal()" class="relative z-20 flex flex-col items-center group cursor-pointer">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-slate-900 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">MITRA</span>
-                                    <div id="home-icon-7" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-[#BEF711]/40 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#BEF711] transition duration-200 overflow-hidden">
-                                        <i class="fa-solid fa-handshake text-slate-900 group-hover:text-slate-900 text-2xl transition"></i>
+                                    <div id="home-icon-7" class="w-14 h-14 rounded-2xl bg-violet-50 border border-violet-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-violet-100 transition duration-200 overflow-hidden">
+                                        <i class="fa-solid fa-handshake text-violet-600 text-2xl transition"></i>
                                     </div>
                                 </div>
                                 <span class="text-[11px] font-bold text-slate-700 mt-1.5 text-center leading-tight">Mitra</span>
@@ -413,8 +415,8 @@
                             <button type="button" onclick="openEwalletModal()" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-violet-600 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">DIGITAL</span>
-                                    <div id="home-icon-8" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-[#BEF711]/40 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#BEF711] transition duration-200 overflow-hidden">
-                                        <i class="fa-solid fa-mobile-screen-button text-slate-900 group-hover:text-slate-900 text-2xl transition"></i>
+                                    <div id="home-icon-8" class="w-14 h-14 rounded-2xl bg-purple-50 border border-purple-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-purple-100 transition duration-200 overflow-hidden">
+                                        <i class="fa-solid fa-mobile-screen-button text-purple-600 text-2xl transition"></i>
                                     </div>
                                 </div>
                                 <span class="text-[11px] font-bold text-slate-700 mt-1.5 text-center leading-tight">E-Wallet</span>
@@ -4727,14 +4729,14 @@
 
         // ==================== LOGO & IKON (ADMIN) ====================
         const adminServiceIconsData = [
-            { id: 1, name: 'Gonride', icon: 'fa-motorcycle', bg: 'bg-lime-50', color: 'text-[#BEF711]' },
-            { id: 2, name: 'Gonfood', icon: 'fa-burger', bg: 'bg-sky-50', color: 'text-sky-600' },
-            { id: 3, name: 'Goncar', icon: 'fa-car-side', bg: 'bg-amber-50', color: 'text-red-500' },
-            { id: 4, name: 'Terdekat', icon: 'fa-location-dot', bg: 'bg-lime-50', color: 'text-red-500' },
-            { id: 5, name: 'Gonsen', icon: 'fa-box-open', bg: 'bg-sky-50', color: 'text-[#BEF711]' },
-            { id: 6, name: 'TopUp', icon: 'fa-wallet', bg: 'bg-amber-50', color: 'text-orange-500' },
-            { id: 7, name: 'Mitra', icon: 'fa-handshake', bg: 'bg-rose-50', color: 'text-red-500' },
-            { id: 8, name: 'E-Wallet', icon: 'fa-mobile-screen-button', bg: 'bg-violet-50', color: 'text-violet-600' }
+            { id: 1, name: 'Gonride', icon: 'fa-motorcycle', bg: 'bg-emerald-50', color: 'text-emerald-600' },
+            { id: 2, name: 'Gonfood', icon: 'fa-burger', bg: 'bg-orange-50', color: 'text-orange-600' },
+            { id: 3, name: 'Goncar', icon: 'fa-car-side', bg: 'bg-blue-50', color: 'text-blue-600' },
+            { id: 4, name: 'Terdekat', icon: 'fa-location-dot', bg: 'bg-red-50', color: 'text-red-600' },
+            { id: 5, name: 'Gonsen', icon: 'fa-box-open', bg: 'bg-teal-50', color: 'text-teal-600' },
+            { id: 6, name: 'TopUp', icon: 'fa-credit-card', bg: 'bg-amber-50', color: 'text-amber-600' },
+            { id: 7, name: 'Mitra', icon: 'fa-handshake', bg: 'bg-violet-50', color: 'text-violet-600' },
+            { id: 8, name: 'E-Wallet', icon: 'fa-mobile-screen-button', bg: 'bg-purple-50', color: 'text-purple-600' }
         ];
 
         function renderAdminServiceIcons() {
@@ -4805,7 +4807,16 @@
             if (item) item.customImage = null;
             const homeBox = document.getElementById('home-icon-' + id);
             if (homeBox && item) {
-                homeBox.innerHTML = `<i class="fa-solid ${item.icon} text-2xl transition"></i>`;
+                const colorMap = {
+                  1:'#059669',2:'#ea580c',3:'#2563eb',4:'#dc2626',
+                  5:'#0d9488',6:'#d97706',7:'#7c3aed',8:'#8b5cf6'
+                };
+                const bgMap = {
+                  1:'#ecfdf5',2:'#fff7ed',3:'#eff6ff',4:'#fef2f2',
+                  5:'#f0fdfa',6:'#fffbeb',7:'#f5f3ff',8:'#faf5ff'
+                };
+                homeBox.style.background = bgMap[id] || '#ecfdf5';
+                homeBox.innerHTML = `<i class="fa-solid ${item.icon} text-2xl transition" style="color:${colorMap[id]||'#059669'}!important"></i>`;
             }
             renderAdminServiceIcons();
             if (typeof saveSharedStateToLocal === 'function') saveSharedStateToLocal();
@@ -7146,22 +7157,28 @@ function applyBranding(){
       el.innerHTML = `<img src="${src}" alt="Banner Promo" class="w-full h-full object-cover rounded-2xl">`;
     }
   });
-  // Ikon layanan beranda: pakai FontAwesome hitam (skip custom solid image)
-  // Custom icon upload tetap bisa lewat Admin, tapi default selalu FA hitam
+  // Ikon layanan beranda: FontAwesome warna-warni (skip custom solid image kosong)
   const DEFAULT_HOME_ICONS = {
-    '1':'fa-motorcycle','2':'fa-burger','3':'fa-car-side','4':'fa-location-dot',
-    '5':'fa-box-open','6':'fa-credit-card','7':'fa-handshake','8':'fa-mobile-screen-button'
+    '1': { icon:'fa-motorcycle', color:'#059669', bg:'#ecfdf5' },
+    '2': { icon:'fa-burger', color:'#ea580c', bg:'#fff7ed' },
+    '3': { icon:'fa-car-side', color:'#2563eb', bg:'#eff6ff' },
+    '4': { icon:'fa-location-dot', color:'#dc2626', bg:'#fef2f2' },
+    '5': { icon:'fa-box-open', color:'#0d9488', bg:'#f0fdfa' },
+    '6': { icon:'fa-credit-card', color:'#d97706', bg:'#fffbeb' },
+    '7': { icon:'fa-handshake', color:'#7c3aed', bg:'#f5f3ff' },
+    '8': { icon:'fa-mobile-screen-button', color:'#8b5cf6', bg:'#faf5ff' }
   };
   Object.keys(DEFAULT_HOME_ICONS).forEach(function(id){
     const box = document.getElementById('home-icon-' + id);
     if (!box) return;
+    const cfg = DEFAULT_HOME_ICONS[id];
     // Hanya pakai custom jika benar-benar ada & bukan solid kosong
     if (branding.icons && branding.icons[id] && branding.icons[id].length > 100) {
-      box.style.background = '#F4FCE3';
+      box.style.background = cfg.bg;
       box.innerHTML = '<img src="'+branding.icons[id]+'" class="w-9 h-9 object-contain" alt="" style="filter:none">';
     } else {
-      box.style.background = '#F4FCE3';
-      box.innerHTML = '<i class="fa-solid '+DEFAULT_HOME_ICONS[id]+' text-slate-900 text-2xl" style="color:#0f172a!important"></i>';
+      box.style.background = cfg.bg;
+      box.innerHTML = '<i class="fa-solid '+cfg.icon+' text-2xl" style="color:'+cfg.color+'!important"></i>';
     }
   });
   const qPrev = document.getElementById('admin-qris-preview');
@@ -7204,17 +7221,17 @@ resetHomeServiceIcon = function(id){ delete branding.icons[id]; saveBranding(); 
 window.addEventListener('load', applyBranding);
 applyBranding();
 
-// Paksa ikon layanan beranda pakai FontAwesome hitam (bukan gambar solid dari branding lama)
-(function forceBlackHomeIcons(){
+// Paksa ikon layanan beranda pakai FontAwesome warna-warni (buang gambar solid branding lama yang menimpa)
+(function forceColorfulHomeIcons(){
   var DEFAULT_ICONS = {
-    '1': 'fa-motorcycle',
-    '2': 'fa-burger',
-    '3': 'fa-car-side',
-    '4': 'fa-location-dot',
-    '5': 'fa-box-open',
-    '6': 'fa-credit-card',
-    '7': 'fa-handshake',
-    '8': 'fa-mobile-screen-button'
+    '1': { icon: 'fa-motorcycle', color: '#059669', bg: '#ecfdf5', border: '#a7f3d0' },
+    '2': { icon: 'fa-burger', color: '#ea580c', bg: '#fff7ed', border: '#fed7aa' },
+    '3': { icon: 'fa-car-side', color: '#2563eb', bg: '#eff6ff', border: '#bfdbfe' },
+    '4': { icon: 'fa-location-dot', color: '#dc2626', bg: '#fef2f2', border: '#fecaca' },
+    '5': { icon: 'fa-box-open', color: '#0d9488', bg: '#f0fdfa', border: '#99f6e4' },
+    '6': { icon: 'fa-credit-card', color: '#d97706', bg: '#fffbeb', border: '#fde68a' },
+    '7': { icon: 'fa-handshake', color: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' },
+    '8': { icon: 'fa-mobile-screen-button', color: '#8b5cf6', bg: '#faf5ff', border: '#e9d5ff' }
   };
   function restore() {
     try {
@@ -7228,13 +7245,14 @@ applyBranding();
     Object.keys(DEFAULT_ICONS).forEach(function(id){
       var box = document.getElementById('home-icon-' + id);
       if (!box) return;
-      // Selalu pakai FA hitam (buang img solid dari branding lama)
-      box.style.background = '#F4FCE3';
-      box.innerHTML = '<i class="fa-solid ' + DEFAULT_ICONS[id] + ' text-slate-900 text-2xl" style="color:#0f172a!important"></i>';
+      var cfg = DEFAULT_ICONS[id];
+      // Selalu pakai FA berwarna (buang img solid dari branding lama yang tertimpa)
+      box.style.background = cfg.bg;
+      box.style.borderColor = cfg.border;
+      box.innerHTML = '<i class="fa-solid ' + cfg.icon + ' text-2xl" style="color:' + cfg.color + '!important"></i>';
     });
   }
   restore();
-  // Jalankan lagi setelah applyBranding & sync
   setTimeout(restore, 300);
   setTimeout(restore, 1000);
   setTimeout(restore, 2500);

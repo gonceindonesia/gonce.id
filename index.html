@@ -14598,3 +14598,101 @@ setInterval(function(){
   setInterval(kumpulkan,3000);
 })();
 </script>
+<script>
+/* ===== AKTIVITAS HANYA ORDERAN MILIK SENDIRI ===== */
+(function(){
+  function nomor(x){return String(x||'').replace(/\D/g,'').replace(/^62/,'0')}
+  function saya(){
+    var hasil={phone:'',id:'',name:''};
+    try{var u=typeof currentUser==='function'?currentUser():null;if(u){hasil.phone=nomor(u.phone);hasil.id=String(u.id||'');hasil.name=u.name||''}}catch(e){}
+    try{var a=typeof walletAccount==='function'?walletAccount():null;if(a){if(!hasil.phone)hasil.phone=nomor(a.phone);if(!hasil.id)hasil.id=String(a.id||'')}}catch(e){}
+    if(!hasil.phone){
+      try{
+        for(var i=0;i<localStorage.length;i++){
+          var k=localStorage.key(i);
+          if(!/user|profil|account|session|login/i.test(k))continue;
+          var v=JSON.parse(localStorage.getItem(k)||'null');
+          if(v&&v.phone){hasil.phone=nomor(v.phone);hasil.id=String(v.id||hasil.id);hasil.name=v.name||hasil.name;break}
+        }
+      }catch(e){}
+    }
+    return hasil;
+  }
+  function idLokal(){
+    var set={};
+    try{
+      var d=JSON.parse(localStorage.getItem('gonce_aktivitas_saya_v1')||'{}');
+      (d.orders||[]).forEach(function(o){if(o&&o.id)set[String(o.id)]=1});
+    }catch(e){}
+    return set;
+  }
+  function milikSaya(o,me,lokal){
+    if(!o)return false;
+    var hp=nomor(o.phone||o.telepon||o.wa||o.ownerPhone||o.userPhone);
+    var uid=String(o.userId||o.ownerId||'');
+    if(hp&&me.phone)return hp===me.phone;
+    if(uid&&me.id)return uid===me.id;
+    return !!lokal[String(o.id)];
+  }
+  function capPemilik(){
+    var me=saya();
+    if(!me.phone&&!me.id)return;
+    var sumber=[];
+    try{if(typeof state!=='undefined'&&state){if(state.activeOrder)sumber.push(state.activeOrder);sumber=sumber.concat(state.orderHistory||[])}}catch(e){}
+    try{if(typeof orderHistory!=='undefined')sumber=sumber.concat(orderHistory||[])}catch(e){}
+    sumber.forEach(function(o){
+      if(o&&!o.phone&&!o.userId){o.phone=me.phone;o.userId=me.id;o.pemesan=me.name}
+    });
+  }
+  function pasang(){
+    if(typeof window.getUserActivityOrders==='function'&&!window.getUserActivityOrders.__milikSendiri){
+      var asli=window.getUserActivityOrders;
+      window.getUserActivityOrders=function(){
+        var hasil=asli.apply(this,arguments)||[];
+        var me=saya(),lokal=idLokal();
+        return hasil.filter(function(o){return milikSaya(o,me,lokal)});
+      };
+      window.getUserActivityOrders.__milikSendiri=true;
+    }
+  }
+  pasang();
+  setTimeout(pasang,1200);
+  setTimeout(pasang,2800);
+  capPemilik();
+  setInterval(capPemilik,3000);
+  setTimeout(function(){if(typeof renderActivity==='function')renderActivity()},1600);
+})();
+</script>
+<script>
+/* ===== MATIKAN LAYAR MENCARI DRIVER (ALUR WHATSAPP) ===== */
+(function(){
+  function sembunyikan(){
+    document.querySelectorAll('div,section').forEach(function(el){
+      var teks=(el.textContent||'').trim();
+      if(teks.indexOf('Mencari Driver Terdekat')===-1)return;
+      if(teks.length>220)return;
+      var target=el;
+      for(var i=0;i<7&&target.parentElement;i++){
+        var gaya=getComputedStyle(target);
+        var rect=target.getBoundingClientRect();
+        if((gaya.position==='fixed'||gaya.position==='absolute')&&rect.width>window.innerWidth*0.7)break;
+        target=target.parentElement;
+        if(target.id==='app-shell'||target===document.body){target=el;break}
+      }
+      target.style.setProperty('display','none','important');
+      var induk=target.parentElement;
+      if(induk){
+        Array.prototype.forEach.call(induk.children,function(s){
+          var g=getComputedStyle(s);
+          if(s!==target&&(g.position==='fixed'||g.position==='absolute')&&/blur/.test(g.backdropFilter||'')){
+            s.style.setProperty('display','none','important');
+          }
+        });
+      }
+    });
+  }
+  sembunyikan();
+  setInterval(sembunyikan,400);
+  new MutationObserver(sembunyikan).observe(document.body,{childList:true,subtree:true});
+})();
+</script>

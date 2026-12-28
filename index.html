@@ -14838,3 +14838,231 @@ setInterval(function(){
   setTimeout(pasang,2800);
 })();
 </script>
+<script>
+/* ===== FINAL: MITRAFOOD + VOUCHER ANTI DOBEL, HAPUS PERMANEN SEMUA HP ===== */
+(function(){
+  var KEY='gonce_deleted_ids_v1';
+  function tomb(){
+    try{var t=JSON.parse(localStorage.getItem(KEY)||'{}');t.store=t.store||[];t.voucher=t.voucher||[];return t}
+    catch(e){return{store:[],voucher:[]}}
+  }
+  function simpanTomb(t){try{localStorage.setItem(KEY,JSON.stringify(t))}catch(e){}}
+  function nama(x){return String((x&&x.name)||'').trim().toLowerCase()}
+  function kode(x){return String((x&&x.code)||'').trim().toUpperCase()}
+
+  /* 1. Tangkap daftar hapusan dari Sheet supaya HP pengguna lain ikut bersih */
+  if(!window.__tangkapHapusan){
+    window.__tangkapHapusan=true;
+    var fetchAsli=window.fetch;
+    window.fetch=function(){
+      var janji=fetchAsli.apply(this,arguments);
+      janji.then(function(r){
+        try{
+          r.clone().text().then(function(teks){
+            if(teks.indexOf('deletedIds')===-1)return;
+            var j=JSON.parse(teks);
+            var d=(j&&j.data)||j;
+            var jauh=d&&d.deletedIds;
+            if(!jauh)return;
+            var t=tomb(),berubah=false;
+            ['store','voucher'].forEach(function(jenis){
+              (jauh[jenis]||[]).forEach(function(x){
+                var v=String(x);
+                if(t[jenis].map(String).indexOf(v)===-1){t[jenis].push(v);berubah=true}
+              });
+            });
+            if(berubah){simpanTomb(t);bersihkan(true)}
+          }).catch(function(){});
+        }catch(e){}
+      }).catch(function(){});
+      return janji;
+    };
+  }
+
+  /* 2. Bersihkan dobel + yang sudah dihapus, di semua tempat data */
+  var dorongTimer=null;
+  function bersihkan(dorong){
+    var t=tomb();
+    var hapusToko=t.store.map(function(x){return String(x).toLowerCase()});
+    var hapusVoucher=t.voucher.map(function(x){return String(x).toUpperCase()});
+    var berubah=false;
+    function saringToko(arr){
+      if(!Array.isArray(arr))return arr;
+      var lihat={},hasil=[];
+      arr.forEach(function(s){
+        if(!s||!s.name)return;
+        if(hapusToko.indexOf(nama(s))>-1||hapusToko.indexOf(String(s.id))>-1){berubah=true;return}
+        if(lihat[nama(s)]){berubah=true;return}
+        lihat[nama(s)]=1;hasil.push(s);
+      });
+      return hasil;
+    }
+    try{
+      var ms=saringToko(mitraStores);
+      if(ms.length!==mitraStores.length){mitraStores=ms;window.mitraStores=ms}
+      var gf=saringToko(gonfoodStoresData);
+      if(gf.length!==gonfoodStoresData.length){gonfoodStoresData=gf;window.gonfoodStoresData=gf}
+      if(typeof registeredFoodStores!=='undefined'){
+        var rf=saringToko(registeredFoodStores);
+        if(rf.length!==registeredFoodStores.length)registeredFoodStores=rf;
+      }
+      var lihatV={},hasilV=[];
+      (vouchers||[]).forEach(function(v){
+        if(!v||!v.code)return;
+        var k=kode(v)+'|'+String(v.service||'').toLowerCase();
+        if(hapusVoucher.indexOf(kode(v))>-1){berubah=true;return}
+        if(lihatV[k]){berubah=true;return}
+        lihatV[k]=1;hasilV.push(v);
+      });
+      if(hasilV.length!==(vouchers||[]).length){vouchers=hasilV;window.vouchers=hasilV}
+      var simpanan=JSON.parse(localStorage.getItem('gonce_added_stores')||'[]');
+      var simpananBersih=saringToko(simpanan);
+      if(simpananBersih.length!==simpanan.length)
+        localStorage.setItem('gonce_added_stores',JSON.stringify(simpananBersih));
+    }catch(e){}
+    if(berubah){
+      try{renderAdminStores()}catch(e){}
+      try{renderGonfoodStores()}catch(e){}
+      try{renderAdminVouchers()}catch(e){}
+      try{renderPromos()}catch(e){}
+      if(dorong&&typeof window.gonceCloudPush==='function'){
+        clearTimeout(dorongTimer);
+        dorongTimer=setTimeout(function(){window.gonceCloudPush(true)},1500);
+      }
+    }
+    return berubah;
+  }
+
+  /* 3. Hapus toko Admin: catat dulu, baru hapus, lalu kirim ke Sheet */
+  document.addEventListener('click',function(e){
+    var tombol=e.target.closest('button');
+    if(!tombol||!tombol.querySelector('.fa-trash,.fa-trash-can'))return;
+    var kartu=tombol,toko=null;
+    for(var i=0;i<7&&kartu&&!toko;i++){
+      var teks=(kartu.textContent||'').toLowerCase();
+      (mitraStores||[]).forEach(function(s){
+        if(s.name&&teks.indexOf(s.name.toLowerCase())>-1){
+          if(!toko||s.name.length>toko.name.length)toko=s;
+        }
+      });
+      kartu=kartu.parentElement;
+    }
+    if(!toko)return;
+    e.preventDefault();e.stopPropagation();
+    if(!confirm('Hapus toko '+toko.name+' permanen?'))return;
+    var t=tomb();
+    [String(toko.id),nama(toko)].forEach(function(x){
+      if(t.store.map(String).indexOf(x)===-1)t.store.push(x);
+    });
+    simpanTomb(t);
+    bersihkan(false);
+    try{renderAdminStores();renderGonfoodStores()}catch(err){}
+    if(typeof window.gonceCloudPush==='function')window.gonceCloudPush(true);
+    if(typeof showToast==='function')showToast(toko.name+' dihapus permanen','success');
+  },true);
+
+  /* 4. Hapus voucher Admin: sama, catat kodenya */
+  var hapusVoucherAsli=window.deleteAdminVoucher;
+  window.deleteAdminVoucher=function(idx){
+    var v=(vouchers||[])[idx];
+    if(v&&v.code){
+      var t=tomb();
+      if(t.voucher.map(String).indexOf(kode(v))===-1)t.voucher.push(kode(v));
+      simpanTomb(t);
+    }
+    if(typeof hapusVoucherAsli==='function')hapusVoucherAsli(idx);
+    bersihkan(false);
+    if(typeof window.gonceCloudPush==='function')window.gonceCloudPush(true);
+  };
+
+  bersihkan(true);
+  setInterval(function(){bersihkan(true)},3000);
+})();
+</script>
+<script>
+/* ===== KUNCI URUTAN + SARING DATA KELUAR KE SHEET ===== */
+(function(){
+  var KEY='gonce_deleted_ids_v1';
+  function tomb(){
+    try{var t=JSON.parse(localStorage.getItem(KEY)||'{}');t.store=t.store||[];t.voucher=t.voucher||[];return t}
+    catch(e){return{store:[],voucher:[]}}
+  }
+  function nama(x){return String((x&&x.name)||'').trim().toLowerCase()}
+  function kode(x){return String((x&&x.code)||'').trim().toUpperCase()}
+  function saringToko(arr,t){
+    if(!Array.isArray(arr))return arr;
+    var hapus=t.store.map(function(x){return String(x).toLowerCase()});
+    var lihat={},hasil=[];
+    arr.forEach(function(s){
+      if(!s||!s.name)return;
+      if(hapus.indexOf(nama(s))>-1||hapus.indexOf(String(s.id))>-1)return;
+      if(lihat[nama(s)])return;
+      lihat[nama(s)]=1;hasil.push(s);
+    });
+    hasil.sort(function(a,b){return nama(a)<nama(b)?-1:nama(a)>nama(b)?1:0});
+    return hasil;
+  }
+  function saringVoucher(arr,t){
+    if(!Array.isArray(arr))return arr;
+    var hapus=t.voucher.map(function(x){return String(x).toUpperCase()});
+    var lihat={},hasil=[];
+    arr.forEach(function(v){
+      if(!v||!v.code)return;
+      var k=kode(v)+'|'+String(v.service||'').toLowerCase();
+      if(hapus.indexOf(kode(v))>-1||lihat[k])return;
+      lihat[k]=1;hasil.push(v);
+    });
+    hasil.sort(function(a,b){
+      var ka=String(a.service||'')+kode(a),kb=String(b.service||'')+kode(b);
+      return ka<kb?-1:ka>kb?1:0;
+    });
+    return hasil;
+  }
+  function rapikanDiam(){
+    var t=tomb();
+    try{
+      mitraStores=saringToko(mitraStores,t);window.mitraStores=mitraStores;
+      gonfoodStoresData=saringToko(gonfoodStoresData,t);window.gonfoodStoresData=gonfoodStoresData;
+      vouchers=saringVoucher(vouchers,t);window.vouchers=vouchers;
+    }catch(e){}
+  }
+  /* Rapikan sebelum digambar, jadi yang terhapus tidak sempat tampil */
+  ['renderAdminStores','renderGonfoodStores','renderAdminVouchers','renderPromos'].forEach(function(n){
+    if(typeof window[n]==='function'&&!window[n].__kunciUrutan){
+      var asli=window[n];
+      window[n]=function(){rapikanDiam();return asli.apply(this,arguments)};
+      window[n].__kunciUrutan=true;
+    }
+  });
+  /* Saring setiap kiriman ke Sheet, gabungkan daftar hapusan, jangan sampai tertimpa */
+  if(!window.__saringKeluar){
+    window.__saringKeluar=true;
+    var fetchBawah=window.fetch;
+    window.fetch=function(url,opt){
+      try{
+        if(opt&&opt.method==='POST'&&typeof opt.body==='string'&&opt.body.indexOf('mitraStores')>-1){
+          var isi=JSON.parse(opt.body);
+          var d=isi.data||(isi.rows&&isi.rows[0]&&isi.rows[0].data);
+          if(d){
+            var t=tomb();
+            var jauh=d.deletedIds||{};
+            ['store','voucher'].forEach(function(jenis){
+              (jauh[jenis]||[]).forEach(function(x){
+                if(t[jenis].map(String).indexOf(String(x))===-1)t[jenis].push(String(x));
+              });
+            });
+            try{localStorage.setItem(KEY,JSON.stringify(t))}catch(e){}
+            d.deletedIds=t;
+            if(d.mitraStores)d.mitraStores=saringToko(d.mitraStores,t);
+            if(d.gonfoodStoresData)d.gonfoodStoresData=saringToko(d.gonfoodStoresData,t);
+            if(d.vouchers)d.vouchers=saringVoucher(d.vouchers,t);
+            opt=Object.assign({},opt,{body:JSON.stringify(isi)});
+          }
+        }
+      }catch(e){}
+      return fetchBawah.call(this,url,opt);
+    };
+  }
+  rapikanDiam();
+})();
+</script>

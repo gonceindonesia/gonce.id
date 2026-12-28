@@ -291,7 +291,7 @@
                     <div class="bg-white rounded-2xl p-3 shadow-md border border-slate-100 flex items-center justify-between gap-2">
                         <!-- Bagian Kiri: Info Saldo (Klik untuk Riwayat/Profil) -->
                         <button onclick="switchPage('activity')" class="flex items-center gap-2.5 text-left min-w-0 flex-1 pr-2 border-r border-slate-100 group">
-                            <div class="w-9 h-9 bg-[#00AED6]/10 text-[#00AED6] rounded-xl flex items-center justify-center shrink-0 group-hover:bg-[#00AED6] group-hover:text-white transition">
+                            <div class="w-9 h-9 bg-[#F4FCE3] text-slate-900 rounded-xl flex items-center justify-center shrink-0 group-hover:bg-[#BEF711] group-hover:text-slate-900 transition">
                                 <i class="fa-solid fa-wallet text-base"></i>
                             </div>
                             <div class="min-w-0">
@@ -304,14 +304,14 @@
                         <!-- Bagian Kanan: 3 Tombol Aksi Horizontal (Bayar, Top Up, Eksplor) -->
                         <div class="flex items-center gap-3.5 shrink-0 px-1">
                             <button onclick="showToast('Membuka pembayaran QRIS GoncePay...', 'info')" class="flex flex-col items-center gap-1 group">
-                                <div class="w-8 h-8 bg-[#00AED6] text-white rounded-lg flex items-center justify-center shadow-sm group-hover:scale-105 transition active:scale-95">
+                                <div class="w-8 h-8 bg-[#BEF711] text-slate-900 rounded-lg flex items-center justify-center shadow-sm group-hover:scale-105 transition active:scale-95">
                                     <i class="fa-solid fa-arrow-up text-xs"></i>
                                 </div>
                                 <span class="text-[11px] font-bold text-slate-700 leading-none">Bayar</span>
                             </button>
 
                             <button onclick="openTopUpModal()" class="flex flex-col items-center gap-1 group">
-                                <div class="w-8 h-8 bg-[#00AED6] text-white rounded-lg flex items-center justify-center shadow-sm group-hover:scale-105 transition active:scale-95">
+                                <div class="w-8 h-8 bg-[#BEF711] text-slate-900 rounded-lg flex items-center justify-center shadow-sm group-hover:scale-105 transition active:scale-95">
                                     <i class="fa-solid fa-plus text-xs"></i>
                                 </div>
                                 <span class="text-[11px] font-bold text-slate-700 leading-none">Top Up</span>
@@ -7146,17 +7146,23 @@ function applyBranding(){
       el.innerHTML = `<img src="${src}" alt="Banner Promo" class="w-full h-full object-cover rounded-2xl">`;
     }
   });
-  Object.keys(branding.icons || {}).forEach(id => {
+  // Ikon layanan beranda: pakai FontAwesome hitam (skip custom solid image)
+  // Custom icon upload tetap bisa lewat Admin, tapi default selalu FA hitam
+  const DEFAULT_HOME_ICONS = {
+    '1':'fa-motorcycle','2':'fa-burger','3':'fa-car-side','4':'fa-location-dot',
+    '5':'fa-box-open','6':'fa-credit-card','7':'fa-handshake','8':'fa-mobile-screen-button'
+  };
+  Object.keys(DEFAULT_HOME_ICONS).forEach(function(id){
     const box = document.getElementById('home-icon-' + id);
-    if (box && branding.icons[id]) {
+    if (!box) return;
+    // Hanya pakai custom jika benar-benar ada & bukan solid kosong
+    if (branding.icons && branding.icons[id] && branding.icons[id].length > 100) {
       box.style.background = '#F4FCE3';
-      box.innerHTML = '<img src="'+branding.icons[id]+'" class="w-10 h-10 object-contain" alt="">';
+      box.innerHTML = '<img src="'+branding.icons[id]+'" class="w-9 h-9 object-contain" alt="" style="filter:none">';
+    } else {
+      box.style.background = '#F4FCE3';
+      box.innerHTML = '<i class="fa-solid '+DEFAULT_HOME_ICONS[id]+' text-slate-900 text-2xl" style="color:#0f172a!important"></i>';
     }
-  });
-  // Pastikan ikon FontAwesome default berwarna hitam
-  document.querySelectorAll('[id^="home-icon-"] i.fa-solid').forEach(function(el){
-    el.classList.remove('text-[#BEF711]','text-red-500','text-teal-600','text-sky-600','text-lime-700','text-amber-500','text-orange-500','text-violet-600','text-emerald-600');
-    el.classList.add('text-slate-900');
   });
   const qPrev = document.getElementById('admin-qris-preview');
   if (qPrev && branding.qris) qPrev.innerHTML = '<img src="'+branding.qris+'" class="w-full h-auto object-contain">';
@@ -7200,22 +7206,39 @@ applyBranding();
 
 // Paksa ikon layanan beranda pakai FontAwesome hitam (bukan gambar solid dari branding lama)
 (function forceBlackHomeIcons(){
-  try {
-    var b = JSON.parse(localStorage.getItem('gonce_branding_v1') || '{}');
-    if (b && b.icons && Object.keys(b.icons).length) {
-      // Hapus ikon custom yang menutupi FA (supaya logo hitam tampil)
-      b.icons = {};
-      localStorage.setItem('gonce_branding_v1', JSON.stringify(b));
-      if (typeof branding !== 'undefined') branding.icons = {};
-    }
-  } catch(e){}
-  document.querySelectorAll('[id^="home-icon-"]').forEach(function(box){
-    var icon = box.querySelector('i.fa-solid');
-    if (icon) {
-      icon.style.color = '#0f172a';
-      icon.classList.add('text-slate-900');
-    }
-  });
+  var DEFAULT_ICONS = {
+    '1': 'fa-motorcycle',
+    '2': 'fa-burger',
+    '3': 'fa-car-side',
+    '4': 'fa-location-dot',
+    '5': 'fa-box-open',
+    '6': 'fa-credit-card',
+    '7': 'fa-handshake',
+    '8': 'fa-mobile-screen-button'
+  };
+  function restore() {
+    try {
+      var b = JSON.parse(localStorage.getItem('gonce_branding_v1') || '{}');
+      if (b && b.icons) {
+        b.icons = {};
+        localStorage.setItem('gonce_branding_v1', JSON.stringify(b));
+      }
+      if (typeof branding !== 'undefined' && branding) branding.icons = {};
+    } catch(e){}
+    Object.keys(DEFAULT_ICONS).forEach(function(id){
+      var box = document.getElementById('home-icon-' + id);
+      if (!box) return;
+      // Selalu pakai FA hitam (buang img solid dari branding lama)
+      box.style.background = '#F4FCE3';
+      box.innerHTML = '<i class="fa-solid ' + DEFAULT_ICONS[id] + ' text-slate-900 text-2xl" style="color:#0f172a!important"></i>';
+    });
+  }
+  restore();
+  // Jalankan lagi setelah applyBranding & sync
+  setTimeout(restore, 300);
+  setTimeout(restore, 1000);
+  setTimeout(restore, 2500);
+  window.addEventListener('load', function(){ setTimeout(restore, 500); });
 })();
 
 </script>

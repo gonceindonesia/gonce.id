@@ -13746,3 +13746,713 @@ setInterval(function(){
   setInterval(tarik,5000);
 })();
 </script>
+<script>
+/* ===== GONCE FIX: SINKRON LINTAS PERANGKAT (Admin Konfirmasi ↔ Pengguna HP Lain) =====
+   Pesanan Gonride/Goncar/Gonsen/Gonfood, TopUp, Driver, Mitra Food, Pengguna
+   agar konfirmasi Admin terlihat di perangkat berbeda.
+*/
+(function () {
+  'use strict';
+
+  var DEFAULT_GAS = 'https://script.google.com/macros/s/AKfycbwYP7aC7Y-oXAjFvZWZNNwf-hewAWK_i7RrOwIkRD7i4vdDJJU4LnNkU4PUGVH7odJeKg/exec';
+  var SYNC_KEY = 'gonce_sync_state_v1';
+  var pushTimer = null;
+  var pulling = false;
+  var pushing = false;
+
+  try {
+    if (typeof adminSyncEndpoint !== 'undefined' && !adminSyncEndpoint) {
+      adminSyncEndpoint = localStorage.getItem('gonce_gas_endpoint') || DEFAULT_GAS;
+    }
+    if (!localStorage.getItem('gonce_gas_endpoint')) {
+      localStorage.setItem('gonce_gas_endpoint', DEFAULT_GAS);
+    }
+  } catch (e) {}
+
+  function gasUrl() {
+    try {
+      var u = (typeof adminSyncEndpoint !== 'undefined' && adminSyncEndpoint) ? adminSyncEndpoint : '';
+      if (!u) u = localStorage.getItem('gonce_gas_endpoint') || DEFAULT_GAS;
+      return u;
+    } catch (e) {
+      return DEFAULT_GAS;
+    }
+  }
+
+  function statusRank(st) {
+    st = String(st || 'baru').toLowerCase();
+    if (st === 'whatsapp' || st === 'wa' || st === 'dikirim') st = 'baru';
+    if (st === 'pending' || st === 'baru') return 0;
+    if (st === 'proses' || st === 'processing' || st === 'on_progress') return 1;
+    if (st === 'selesai' || st === 'done' || st === 'completed' || st === 'approved' || st === 'finish') return 2;
+    if (st === 'ditolak' || st === 'rejected') return 2;
+    return 0;
+  }
+
+  function normalizeStatus(st) {
+    st = String(st || 'baru').toLowerCase();
+    if (st === 'whatsapp' || st === 'wa' || st === 'dikirim') return 'baru';
+    if (st === 'done' || st === 'completed' || st === 'finish') return 'selesai';
+    if (st === 'processing' || st === 'on_progress') return 'proses';
+    return st;
+  }
+
+  function itemId(o, keys) {
+    if (!o) return '';
+    keys = keys || ['id', 'orderId', 'code', 'phone', 'name'];
+    for (var i = 0; i < keys.length; i++) {
+      if (o[keys[i]] != null && String(o[keys[i]]) !== '') return String(o[keys[i]]);
+    }
+    return '';
+  }
+
+  function mergeById(localArr, remoteArr, idKeys) {
+    var map = {};
+    function put(o) {
+      if (!o) return;
+      var id = itemId(o, idKeys);
+      if (!id) {
+        id = 'anon-' + JSON.stringify(o).length + '-' + (o.createdAt || o.isoDate || o.time || Math.random());
+      }
+      var prev = map[id];
+      if (!prev) {
+        map[id] = Object.assign({}, o);
+        if (map[id].status != null) map[id].status = normalizeStatus(map[id].status);
+        return;
+      }
+      var merged = Object.assign({}, prev, o);
+      var a = normalizeStatus(prev.status);
+      var b = normalizeStatus(o.status);
+      merged.status = statusRank(b) >= statusRank(a) ? b : a;
+      if (prev.createdAt && o.createdAt) {
+        merged.createdAt = Math.min(Number(prev.createdAt) || 0, Number(o.createdAt) || 0) || prev.createdAt;
+      }
+      map[id] = merged;
+    }
+    (localArr || []).forEach(put);
+    (remoteArr || []).forEach(put);
+    return Object.keys(map).map(function (k) { return map[k]; });
+  }
+
+  function collectLocalState() {
+    var payload = {};
+    try {
+      if (typeof saveSharedStateToLocal === 'function') saveSharedStateToLocal();
+    } catch (e) {}
+    try {
+      payload = JSON.parse(localStorage.getItem(SYNC_KEY) || '{}');
+    } catch (e) {
+      payload = {};
+    }
+    try {
+      if (typeof adminOrders !== 'undefined') payload.adminOrders = adminOrders;
+      if (typeof adminTopupRequests !== 'undefined') payload.adminTopupRequests = adminTopupRequests;
+      if (typeof adminTopupHistory !== 'undefined') payload.adminTopupHistory = adminTopupHistory;
+      if (typeof pendingDrivers !== 'undefined') payload.pendingDrivers = pendingDrivers;
+      if (typeof adminDrivers !== 'undefined') payload.adminDrivers = adminDrivers;
+      if (typeof adminUsersData !== 'undefined') payload.adminUsersData = adminUsersData;
+      if (typeof mitraStores !== 'undefined') payload.mitraStores = mitraStores;
+      if (typeof gonfoodStoresData !== 'undefined') payload.gonfoodStoresData = gonfoodStoresData;
+      if (typeof vouchers !== 'undefined') payload.vouchers = vouchers;
+      if (typeof serviceTariffs !== 'undefined') payload.serviceTariffs = serviceTariffs;
+      if (typeof adminUserOrderHistory !== 'undefined') payload.adminUserOrderHistory = adminUserOrderHistory;
+      if (typeof adminDriverOrderHistory !== 'undefined') payload.adminDriverOrderHistory = adminDriverOrderHistory;
+      if (typeof orderHistory !== 'undefined') payload.orderHistory = orderHistory;
+      if (typeof state !== 'undefined' && state && Array.isArray(state.orderHistory)) {
+        payload.userOrderHistory = state.orderHistory;
+      }
+      if (typeof notifStore !== 'undefined') payload.notifications = notifStore;
+      payload.updatedAt = new Date().toISOString();
+      payload.waAdmin = localStorage.getItem('gonce_order_wa') || '';
+      payload.gmapsKey = localStorage.getItem('gonce_gmaps_key') || '';
+      try {
+        payload.branding = JSON.parse(localStorage.getItem('gonce_branding_v1') || '{}');
+      } catch (e) {}
+      try {
+        payload.deletedIds = JSON.parse(localStorage.getItem('gonce_deleted_ids_v1') || '{}');
+      } catch (e) {}
+    } catch (e) {}
+    return payload;
+  }
+
+  function applyRemoteState(d) {
+    if (!d || typeof d !== 'object') return false;
+    try {
+      if (Array.isArray(d.adminOrders) || typeof adminOrders !== 'undefined') {
+        var mergedOrders = mergeById(
+          typeof adminOrders !== 'undefined' ? adminOrders : [],
+          d.adminOrders || [],
+          ['id']
+        );
+        mergedOrders.sort(function (a, b) {
+          return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+        });
+        if (typeof adminOrders !== 'undefined') {
+          adminOrders = mergedOrders;
+          window.adminOrders = adminOrders;
+        } else {
+          window.adminOrders = mergedOrders;
+        }
+      }
+
+      if (Array.isArray(d.adminTopupRequests) || typeof adminTopupRequests !== 'undefined') {
+        var mergedTop = mergeById(
+          typeof adminTopupRequests !== 'undefined' ? adminTopupRequests : [],
+          d.adminTopupRequests || [],
+          ['id']
+        );
+        if (typeof adminTopupRequests !== 'undefined') {
+          adminTopupRequests = mergedTop;
+          window.adminTopupRequests = adminTopupRequests;
+        } else {
+          window.adminTopupRequests = mergedTop;
+        }
+      }
+
+      if (Array.isArray(d.adminTopupHistory)) {
+        var mergedTH = mergeById(
+          typeof adminTopupHistory !== 'undefined' ? adminTopupHistory : [],
+          d.adminTopupHistory || [],
+          ['id']
+        );
+        if (typeof adminTopupHistory !== 'undefined') adminTopupHistory = mergedTH;
+        window.adminTopupHistory = mergedTH;
+      }
+
+      if (Array.isArray(d.pendingDrivers) || typeof pendingDrivers !== 'undefined') {
+        var mergedPD = mergeById(
+          typeof pendingDrivers !== 'undefined' ? pendingDrivers : [],
+          d.pendingDrivers || [],
+          ['id', 'phone']
+        );
+        if (typeof pendingDrivers !== 'undefined') {
+          pendingDrivers = mergedPD;
+          window.pendingDrivers = pendingDrivers;
+        } else {
+          window.pendingDrivers = mergedPD;
+        }
+      }
+
+      if (Array.isArray(d.adminDrivers) || typeof adminDrivers !== 'undefined') {
+        var mergedAD = mergeById(
+          typeof adminDrivers !== 'undefined' ? adminDrivers : [],
+          d.adminDrivers || [],
+          ['id', 'phone', 'plate']
+        );
+        if (typeof adminDrivers !== 'undefined') {
+          adminDrivers = mergedAD;
+          window.adminDrivers = adminDrivers;
+        } else {
+          window.adminDrivers = mergedAD;
+        }
+      }
+
+      if (Array.isArray(d.adminUsersData) || typeof adminUsersData !== 'undefined') {
+        var mergedU = mergeById(
+          typeof adminUsersData !== 'undefined' ? adminUsersData : [],
+          d.adminUsersData || [],
+          ['id', 'phone']
+        );
+        if (typeof adminUsersData !== 'undefined') {
+          adminUsersData = mergedU;
+          window.adminUsersData = adminUsersData;
+        } else {
+          window.adminUsersData = mergedU;
+        }
+      }
+
+      if (Array.isArray(d.mitraStores)) {
+        var mergedMS = mergeById(
+          typeof mitraStores !== 'undefined' ? mitraStores : [],
+          d.mitraStores,
+          ['id', 'name']
+        );
+        if (typeof mitraStores !== 'undefined') {
+          mitraStores = mergedMS;
+          window.mitraStores = mitraStores;
+        } else {
+          window.mitraStores = mergedMS;
+        }
+      }
+
+      if (Array.isArray(d.gonfoodStoresData)) {
+        var mergedGF = mergeById(
+          typeof gonfoodStoresData !== 'undefined' ? gonfoodStoresData : [],
+          d.gonfoodStoresData,
+          ['id', 'name']
+        );
+        if (typeof gonfoodStoresData !== 'undefined') {
+          gonfoodStoresData = mergedGF;
+          window.gonfoodStoresData = gonfoodStoresData;
+        } else {
+          window.gonfoodStoresData = mergedGF;
+        }
+      }
+
+      if (Array.isArray(d.vouchers) && typeof vouchers !== 'undefined') {
+        vouchers = d.vouchers;
+        window.vouchers = vouchers;
+      }
+      if (d.serviceTariffs && typeof serviceTariffs !== 'undefined') {
+        serviceTariffs = Object.assign({}, serviceTariffs, d.serviceTariffs);
+      }
+
+      if (Array.isArray(d.adminUserOrderHistory)) {
+        var mergedUH = mergeById(
+          typeof adminUserOrderHistory !== 'undefined' ? adminUserOrderHistory : [],
+          d.adminUserOrderHistory,
+          ['id']
+        );
+        if (typeof adminUserOrderHistory !== 'undefined') adminUserOrderHistory = mergedUH;
+        window.adminUserOrderHistory = mergedUH;
+      }
+
+      if (Array.isArray(d.orderHistory) || Array.isArray(d.userOrderHistory)) {
+        var mergedOH = mergeById(
+          typeof orderHistory !== 'undefined' ? orderHistory : [],
+          (d.orderHistory || []).concat(d.userOrderHistory || []),
+          ['id']
+        );
+        if (typeof orderHistory !== 'undefined') orderHistory = mergedOH;
+        window.orderHistory = mergedOH;
+        try {
+          if (typeof state !== 'undefined' && state) {
+            if (!Array.isArray(state.orderHistory)) state.orderHistory = [];
+            state.orderHistory = mergeById(state.orderHistory, mergedOH, ['id']);
+          }
+        } catch (e) {}
+      }
+
+      try {
+        if (typeof state !== 'undefined' && state && state.activeOrder && state.activeOrder.id) {
+          var ao = (window.adminOrders || []).find(function (x) {
+            return String(x.id) === String(state.activeOrder.id);
+          });
+          if (ao) {
+            var ns = normalizeStatus(ao.status);
+            if (statusRank(ns) > statusRank(state.activeOrder.status)) {
+              state.activeOrder.status = ns;
+              state.activeOrder.statusText =
+                ns === 'selesai' ? 'Selesai' :
+                ns === 'proses' ? 'Sedang diproses Admin' :
+                'Menunggu konfirmasi Admin';
+              var homeStatus = document.getElementById('home-active-status');
+              if (homeStatus) homeStatus.textContent = state.activeOrder.statusText + '...';
+            }
+          }
+        }
+      } catch (e) {}
+
+      if (d.notifications && typeof d.notifications === 'object') {
+        try {
+          if (typeof notifStore !== 'undefined') {
+            ['user', 'driver', 'food'].forEach(function (role) {
+              if (Array.isArray(d.notifications[role])) {
+                notifStore[role] = mergeById(notifStore[role] || [], d.notifications[role], ['id', 'title', 'time']);
+              }
+            });
+          }
+        } catch (e) {}
+      }
+
+      if (d.waAdmin) {
+        try { localStorage.setItem('gonce_order_wa', String(d.waAdmin)); } catch (e) {}
+      }
+      if (d.gmapsKey) {
+        try { localStorage.setItem('gonce_gmaps_key', String(d.gmapsKey)); } catch (e) {}
+      }
+      if (d.branding && typeof d.branding === 'object') {
+        try {
+          localStorage.setItem('gonce_branding_v1', JSON.stringify(d.branding));
+          if (typeof branding !== 'undefined') {
+            branding = Object.assign(branding, d.branding);
+            if (typeof applyBranding === 'function') applyBranding();
+          }
+        } catch (e) {}
+      }
+
+      try {
+        if (typeof saveSharedStateToLocal === 'function') saveSharedStateToLocal();
+        else localStorage.setItem(SYNC_KEY, JSON.stringify(collectLocalState()));
+      } catch (e) {}
+
+      refreshAllUI();
+    } catch (e) {
+      console.warn('applyRemoteState', e);
+    }
+    return true;
+  }
+
+  function refreshAllUI() {
+    try { if (typeof renderActivity === 'function') renderActivity(); } catch (e) {}
+    try { if (typeof renderAdminPesananPage === 'function') renderAdminPesananPage(); } catch (e) {}
+    try { if (typeof renderAdminOrders === 'function') renderAdminOrders(); } catch (e) {}
+    try { if (typeof renderAdminPendingTopups === 'function') renderAdminPendingTopups(); } catch (e) {}
+    try { if (typeof renderAdminSaldoPage === 'function') renderAdminSaldoPage(); } catch (e) {}
+    try { if (typeof renderAdminDriverPage === 'function') renderAdminDriverPage(); } catch (e) {}
+    try { if (typeof renderAdminPendingDrivers === 'function') renderAdminPendingDrivers(); } catch (e) {}
+    try { if (typeof renderAdminUsersPage === 'function') renderAdminUsersPage(); } catch (e) {}
+    try { if (typeof renderAdminStores === 'function') renderAdminStores(); } catch (e) {}
+    try { if (typeof renderGonfoodStores === 'function') renderGonfoodStores(); } catch (e) {}
+    try { if (typeof renderPromos === 'function') renderPromos(); } catch (e) {}
+    try { if (typeof syncHomeActiveOrderCard === 'function') syncHomeActiveOrderCard(); } catch (e) {}
+    try { if (typeof updateWalletUI === 'function') updateWalletUI(); } catch (e) {}
+    try { if (typeof renderAdminRiwayatPage === 'function') renderAdminRiwayatPage(); } catch (e) {}
+  }
+
+  function extractData(json) {
+    if (!json) return null;
+    if (json.ok && json.data) return json.data;
+    if (json.data && typeof json.data === 'object' && !Array.isArray(json.data)) return json.data;
+    if (json.state) return json.state;
+    if (Array.isArray(json) && json[0]) {
+      if (json[0].data) return json[0].data;
+      return json[0];
+    }
+    if (Array.isArray(json.rows) && json.rows[0]) {
+      return json.rows[0].data || json.rows[0];
+    }
+    if (Array.isArray(json.data) && json.data[0]) {
+      return json.data[0].data || json.data[0];
+    }
+    return null;
+  }
+
+  window.gonceCloudPull = function (silent) {
+    if (pulling) return Promise.resolve();
+    pulling = true;
+    var url = gasUrl();
+    var tries = [
+      url + '?action=getState&t=' + Date.now(),
+      url + '?table=gonce_state&t=' + Date.now(),
+      url + '?t=' + Date.now()
+    ];
+    function tryOne(i) {
+      if (i >= tries.length) {
+        pulling = false;
+        return Promise.resolve(null);
+      }
+      return fetch(tries[i], { method: 'GET', cache: 'no-store' })
+        .then(function (r) { return r.text(); })
+        .then(function (t) {
+          var json = null;
+          try { json = JSON.parse(t); } catch (e) { return tryOne(i + 1); }
+          var d = extractData(json);
+          if (!d) return tryOne(i + 1);
+          applyRemoteState(d);
+          pulling = false;
+          return d;
+        })
+        .catch(function () { return tryOne(i + 1); });
+    }
+    return tryOne(0).finally(function () { pulling = false; });
+  };
+
+  window.gonceCloudPush = function (silent) {
+    if (pushing) return Promise.resolve();
+    pushing = true;
+    var url = gasUrl();
+
+    function doPush(data) {
+      try {
+        localStorage.setItem(SYNC_KEY, JSON.stringify(data));
+        if (typeof saveSharedStateToLocal === 'function') saveSharedStateToLocal();
+      } catch (e) {}
+
+      var bodies = [
+        JSON.stringify({ action: 'saveState', data: data }),
+        JSON.stringify({
+          table: 'gonce_state',
+          rows: [{ id: 'utama', data: data, updated_at: new Date().toISOString() }],
+          replace: true
+        }),
+        JSON.stringify({ data: data, updated_at: new Date().toISOString() })
+      ];
+
+      var jobs = bodies.map(function (body) {
+        return fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: body
+        }).catch(function () {
+          return fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: body
+          });
+        });
+      });
+
+      return Promise.all(jobs).then(function () {
+        pushing = false;
+      }).catch(function () {
+        pushing = false;
+      });
+    }
+
+    return fetch(url + '?action=getState&t=' + Date.now(), { method: 'GET', cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        try {
+          var json = JSON.parse(t);
+          var remote = extractData(json);
+          if (remote) applyRemoteState(remote);
+        } catch (e) {}
+        return doPush(collectLocalState());
+      })
+      .catch(function () {
+        return doPush(collectLocalState());
+      });
+  };
+
+  window.gonceSchedulePush = function () {
+    try {
+      if (typeof saveSharedStateToLocal === 'function') saveSharedStateToLocal();
+    } catch (e) {}
+    if (pushTimer) clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () {
+      window.gonceCloudPush(true);
+    }, 400);
+  };
+
+  function wrapPush(name) {
+    try {
+      if (typeof window[name] !== 'function' || window[name].__gonceCloudHook) return;
+      var orig = window[name];
+      window[name] = function () {
+        var r = orig.apply(this, arguments);
+        try {
+          if (typeof saveSharedStateToLocal === 'function') saveSharedStateToLocal();
+        } catch (e) {}
+        setTimeout(function () { window.gonceSchedulePush(); }, 200);
+        setTimeout(function () { window.gonceSchedulePush(); }, 1200);
+        setTimeout(function () {
+          try { if (typeof renderActivity === 'function') renderActivity(); } catch (e) {}
+        }, 300);
+        return r;
+      };
+      window[name].__gonceCloudHook = true;
+    } catch (e) {}
+  }
+
+  var HOOK_NAMES = [
+    'adminProsesPesanan',
+    'adminSelesaiPesanan',
+    'pushAdminOrderFromActive',
+    'startOrderSimulation',
+    'submitFoodOrderToWA',
+    'submitTopUpRequest',
+    'confirmTopUpRequest',
+    'processTopUp',
+    'submitMitraDriverForm',
+    'approvePendingDriver',
+    'rejectPendingDriver',
+    'acceptPendingDriver',
+    'adminDeleteDriver',
+    'submitMitraFoodForm',
+    'saveEditStore',
+    'addNewMitraStore',
+    'adminDeleteStore',
+    'deleteStore',
+    'adminDeleteUser',
+    'extendUserSubscription',
+    'setUserSubscriptionDate',
+    'addAdminVoucher',
+    'deleteAdminVoucher',
+    'saveTarif',
+    'saveGmapsSettings'
+  ];
+
+  function installHooks() {
+    HOOK_NAMES.forEach(wrapPush);
+  }
+
+  function patchCoreSync() {
+    if (typeof window.syncWithGoogleAppsScript === 'function' && !window.syncWithGoogleAppsScript.__gonceCloud) {
+      window.syncWithGoogleAppsScript = function (direction) {
+        direction = direction || 'push';
+        if (direction === 'pull') {
+          return window.gonceCloudPull(false);
+        }
+        return window.gonceCloudPush(false).then(function () {
+          if (typeof showToast === 'function') showToast('Perubahan tersinkron ke server!', 'success');
+        });
+      };
+      window.syncWithGoogleAppsScript.__gonceCloud = true;
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!btn) return;
+    var txt = (btn.textContent || '').trim().toLowerCase();
+    if (
+      txt === 'proses' || txt === 'selesai' || txt === 'setujui' || txt === 'tolak' ||
+      txt.indexOf('terima') >= 0 || txt.indexOf('setujui') >= 0 ||
+      txt.indexOf('hapus') >= 0 || txt.indexOf('simpan') >= 0
+    ) {
+      setTimeout(function () {
+        try { if (typeof saveSharedStateToLocal === 'function') saveSharedStateToLocal(); } catch (err) {}
+        window.gonceSchedulePush();
+      }, 500);
+    }
+  }, true);
+
+  function startPolling() {
+    setTimeout(function () { window.gonceCloudPull(true); }, 800);
+    setTimeout(function () { window.gonceCloudPull(true); }, 2500);
+    setTimeout(function () { window.gonceSchedulePush(); }, 1500);
+    setInterval(function () {
+      window.gonceCloudPull(true);
+    }, 4000);
+    setInterval(function () {
+      window.gonceSchedulePush();
+    }, 12000);
+  }
+
+  function enhanceAdminSyncButton() {
+    try {
+      document.querySelectorAll('button').forEach(function (btn) {
+        if ((btn.textContent || '').indexOf('Sync') >= 0 && !btn.__gonceSync) {
+          btn.__gonceSync = true;
+          btn.addEventListener('click', function () {
+            window.gonceCloudPush(true).then(function () {
+              return window.gonceCloudPull(false);
+            }).then(function () {
+              if (typeof showToast === 'function') showToast('Sinkron berhasil (push + pull)', 'success');
+              refreshAllUI();
+            });
+          });
+        }
+      });
+    } catch (e) {}
+  }
+
+  function ensureOrderPushPipeline() {
+    if (typeof window.pushAdminOrderFromActive === 'function' && !window.pushAdminOrderFromActive.__cloudPipe) {
+      var _p = window.pushAdminOrderFromActive;
+      window.pushAdminOrderFromActive = function (order) {
+        var r = _p.apply(this, arguments);
+        try {
+          if (order && order.id) {
+            if (typeof adminOrders !== 'undefined' && Array.isArray(adminOrders)) {
+              if (!adminOrders.some(function (x) { return String(x.id) === String(order.id); })) {
+                adminOrders.unshift({
+                  id: order.id,
+                  service: order.service || 'Gonride',
+                  pickup: order.pickup || '-',
+                  dest: order.dest || '-',
+                  price: Number(order.price) || 0,
+                  pemesan: order.pemesan || 'Pelanggan',
+                  payment: order.payment || 'Tunai',
+                  note: order.note || '-',
+                  voucher: order.voucher || null,
+                  discount: order.discount || 0,
+                  status: 'baru',
+                  createdAt: Date.now()
+                });
+              }
+            }
+          }
+        } catch (e) {}
+        window.gonceSchedulePush();
+        return r;
+      };
+      window.pushAdminOrderFromActive.__cloudPipe = true;
+    }
+  }
+
+  function syncWalletFromUsers() {
+    try {
+      var cu = JSON.parse(localStorage.getItem('gonce_current_user') || 'null');
+      if (!cu || !cu.phone) return;
+      var phone = String(cu.phone).replace(/\D/g, '');
+      var list = window.adminUsersData || (typeof adminUsersData !== 'undefined' ? adminUsersData : []);
+      var match = (list || []).find(function (u) {
+        var p = String(u.phone || '').replace(/\D/g, '');
+        return p === phone || p.replace(/^62/, '0') === phone.replace(/^62/, '0');
+      });
+      if (match && match.balance != null) {
+        if (typeof state !== 'undefined') state.walletBalance = Number(match.balance) || 0;
+        if (typeof updateWalletUI === 'function') updateWalletUI();
+        try {
+          var accKey = 'gonce_wallet_' + phone;
+          var acc = JSON.parse(localStorage.getItem(accKey) || 'null') || {};
+          acc.balance = Number(match.balance) || 0;
+          localStorage.setItem(accKey, JSON.stringify(acc));
+        } catch (e) {}
+      }
+    } catch (e) {}
+  }
+
+  function patchTopUpBalance() {
+    if (typeof window.confirmTopUpRequest !== 'function' || window.confirmTopUpRequest.__balFix) return;
+    var orig = window.confirmTopUpRequest;
+    window.confirmTopUpRequest = function (id, approved) {
+      var r = orig.apply(this, arguments);
+      try {
+        var req = null;
+        try {
+          req = (adminTopupHistory || []).find(function (x) { return String(x.id) === String(id); })
+            || (adminTopupRequests || []).find(function (x) { return String(x.id) === String(id); });
+        } catch (e) {}
+        if (approved && req) {
+          var list = typeof adminUsersData !== 'undefined' ? adminUsersData : [];
+          var u = list.find(function (x) {
+            return String(x.id) === String(req.userId) ||
+              String(x.phone || '').replace(/\D/g, '') === String(req.phone || '').replace(/\D/g, '');
+          });
+          if (u) {
+            u.balance = (Number(u.balance) || 0) + (Number(req.amount) || 0);
+          } else if (req.phone || req.name) {
+            list.push({
+              id: req.userId || ('U' + Date.now()),
+              name: req.name || 'Pengguna',
+              phone: req.phone || '',
+              balance: Number(req.amount) || 0,
+              tier: 'Member'
+            });
+          }
+        }
+      } catch (e) {}
+      window.gonceSchedulePush();
+      return r;
+    };
+    window.confirmTopUpRequest.__balFix = true;
+  }
+
+  function boot() {
+    try {
+      if (typeof adminSyncEndpoint !== 'undefined') {
+        adminSyncEndpoint = gasUrl();
+      }
+    } catch (e) {}
+    installHooks();
+    patchCoreSync();
+    ensureOrderPushPipeline();
+    patchTopUpBalance();
+    enhanceAdminSyncButton();
+    startPolling();
+    var _pull = window.gonceCloudPull;
+    window.gonceCloudPull = function (silent) {
+      return _pull(silent).then(function (d) {
+        syncWalletFromUsers();
+        return d;
+      });
+    };
+    console.log('Gonce: sinkron lintas perangkat AKTIF →', gasUrl());
+  }
+
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    setTimeout(boot, 300);
+  }
+  window.addEventListener('load', function () { setTimeout(boot, 500); });
+
+  setTimeout(installHooks, 1500);
+  setTimeout(installHooks, 3000);
+  setTimeout(patchCoreSync, 1500);
+  setTimeout(ensureOrderPushPipeline, 1500);
+  setTimeout(patchTopUpBalance, 1500);
+})();
+</script>

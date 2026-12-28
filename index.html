@@ -15282,3 +15282,114 @@ setInterval(function(){
   setInterval(function(){bersihkan();gambarSekali()},1000);
 })();
 </script>
+<script>
+/* ===== LOGO & BANNER SAMA DI SEMUA HP ===== */
+(function(){
+  var SLOT={top:'bannerTop',top1:'bannerTop',top2:'bannerTop2',
+    bottom:'bannerBottom',bottom1:'bannerBottom',bottom2:'bannerBottom2'};
+  function baca(k){try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){return{}}}
+  function tulis(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  function kunci(){return baca('gonce_branding_lock_v2')}
+  function admin(){return sessionStorage.getItem('gonce_admin')==='1'}
+  function terapkan(k){
+    if(!k||!k.branding)return;
+    try{
+      Object.assign(branding,k.branding);
+      branding.icons={};
+      localStorage.setItem('gonce_branding_v1',JSON.stringify(branding));
+      if(typeof applyBranding==='function')applyBranding();
+    }catch(e){}
+  }
+  function kirim(){
+    [300,1800,4000,8000].forEach(function(j){
+      setTimeout(function(){
+        try{if(typeof window.gonceCloudPush==='function')window.gonceCloudPush(true)}catch(e){}
+        try{if(typeof window.syncWithGoogleAppsScript==='function')window.syncWithGoogleAppsScript('push')}catch(e){}
+      },j);
+    });
+  }
+  function simpanBaru(){
+    try{
+      branding.icons={};
+      var k={branding:JSON.parse(JSON.stringify(branding)),stamp:Date.now()};
+      tulis('gonce_branding_lock_v2',k);
+      localStorage.setItem('gonce_branding_v1',JSON.stringify(branding));
+    }catch(e){}
+    kirim();
+  }
+  window.applyHomeBanner=function(which,event){
+    var f=event.target.files&&event.target.files[0];if(!f)return;
+    var s=SLOT[which];if(!s)return;
+    shrinkImage(f,function(src){
+      branding[s]=src;simpanBaru();
+      if(typeof applyBranding==='function')applyBranding();
+      event.target.value='';
+      if(typeof showToast==='function')showToast('Banner terkirim ke semua HP!','success');
+    });
+  };
+  window.previewAdminMainLogo=function(event){
+    var f=event.target.files&&event.target.files[0];if(!f)return;
+    shrinkImage(f,function(src){
+      branding.logo=src;simpanBaru();
+      if(typeof applyBranding==='function')applyBranding();
+      if(typeof showToast==='function')showToast('Logo terkirim ke semua HP!','success');
+    });
+  };
+  if(!window.__brandingSatuPintu){
+    window.__brandingSatuPintu=true;
+    var fetchBawah=window.fetch;
+    window.fetch=function(url,opt){
+      try{
+        if(opt&&opt.method==='POST'&&typeof opt.body==='string'&&opt.body.indexOf('branding')>-1){
+          var isi=JSON.parse(opt.body),k=kunci();
+          (function telusuri(o){
+            if(!o||typeof o!=='object')return;
+            if(o.branding){
+              if(admin()&&k.branding){
+                o.branding=JSON.parse(JSON.stringify(k.branding));
+                o.branding.icons={};
+                o.branding.stamp=k.stamp;
+              }else{
+                delete o.branding;
+              }
+            }
+            Object.keys(o).forEach(function(x){telusuri(o[x])});
+          })(isi);
+          opt=Object.assign({},opt,{body:JSON.stringify(isi)});
+        }
+      }catch(e){}
+      var janji=fetchBawah.call(this,url,opt);
+      janji.then(function(r){
+        try{
+          r.clone().text().then(function(teks){
+            if(teks.indexOf('branding')===-1)return;
+            var j=JSON.parse(teks),ketemu=null;
+            (function cari(o){
+              if(!o||typeof o!=='object'||ketemu)return;
+              if(o.branding&&(o.branding.bannerTop||o.branding.logo))ketemu=o.branding;
+              Object.keys(o).forEach(function(x){cari(o[x])});
+            })(j);
+            if(!ketemu)return;
+            var k=kunci();
+            if((ketemu.stamp||0)>(k.stamp||0)){
+              var baru={branding:ketemu,stamp:ketemu.stamp};
+              tulis('gonce_branding_lock_v2',baru);
+              terapkan(baru);
+            }else if(k.branding){
+              terapkan(k);
+            }
+          }).catch(function(){});
+        }catch(e){}
+      }).catch(function(){});
+      return janji;
+    };
+  }
+  var awal=kunci();
+  if(awal.branding)terapkan(awal);
+  setInterval(function(){
+    var k=kunci();
+    if(k.branding)terapkan(k);
+  },1500);
+})();
+</script>
+

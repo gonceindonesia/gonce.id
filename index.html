@@ -15150,3 +15150,135 @@ setInterval(function(){
   rapikanDiam();
 })();
 </script>
+<script>
+/* ===== BUANG KOTAK HIJAU, IKON ASLI BERWARNA ===== */
+(function(){
+  var IKON={
+    '1':['fa-motorcycle','#059669'],'2':['fa-burger','#ea580c'],
+    '3':['fa-car-side','#2563eb'],'4':['fa-location-dot','#dc2626'],
+    '5':['fa-box-open','#0d9488'],'6':['fa-credit-card','#d97706'],
+    '7':['fa-handshake','#7c3aed'],'8':['fa-mobile-screen-button','#9333ea']};
+  function baca(k){try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){return{}}}
+  function tulis(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  function bersihkanIkon(){
+    tulis('gonce_icon_lock_v1',{});
+    try{
+      if(typeof branding!=='undefined'&&branding)branding.icons={};
+      var b=baca('gonce_branding_v1');b.icons={};
+      tulis('gonce_branding_v1',b);
+    }catch(e){}
+  }
+  function gambarIkon(){
+    Object.keys(IKON).forEach(function(id){
+      var box=document.getElementById('home-icon-'+id);
+      if(!box)return;
+      box.style.backgroundImage='none';
+      if(box.querySelector('img')||!box.querySelector('.'+IKON[id][0])){
+        box.innerHTML='<i class="fa-solid '+IKON[id][0]+' text-2xl" style="color:'+IKON[id][1]+'!important"></i>';
+      }
+    });
+  }
+  /* Sekali jalan: tandai lebih baru dan kirim, biar HP lain ikut bersih */
+  if(!localStorage.getItem('gonce_ikon_bersih_v1')){
+    localStorage.setItem('gonce_ikon_bersih_v1','1');
+    var k=baca('gonce_banner_lock_v1');k.updatedAt=Date.now();
+    tulis('gonce_banner_lock_v1',k);
+    [500,2000,5000].forEach(function(j){
+      setTimeout(function(){
+        try{if(typeof window.gonceCloudPush==='function')window.gonceCloudPush(true)}catch(e){}
+        try{if(typeof window.syncWithGoogleAppsScript==='function')window.syncWithGoogleAppsScript('push')}catch(e){}
+      },j);
+    });
+  }
+  /* HP lain: branding lebih baru dengan ikon kosong ikut dibersihkan */
+  if(!window.__ikonBersihTangkap){
+    window.__ikonBersihTangkap=true;
+    var fetchBawah=window.fetch;
+    window.fetch=function(url,opt){
+      var janji=fetchBawah.call(this,url,opt);
+      janji.then(function(r){
+        try{
+          r.clone().text().then(function(teks){
+            if(teks.indexOf('branding')===-1)return;
+            var j=JSON.parse(teks),ketemu=null;
+            (function cari(o){
+              if(!o||typeof o!=='object'||ketemu)return;
+              if(o.branding&&(o.branding.bannerTop||o.branding.logo))ketemu=o.branding;
+              Object.keys(o).forEach(function(x){cari(o[x])});
+            })(j);
+            if(!ketemu)return;
+            var k=baca('gonce_banner_lock_v1');
+            if((ketemu.updatedAt||0)>(k.updatedAt||0)&&
+               (!ketemu.icons||!Object.keys(ketemu.icons).length)){
+              bersihkanIkon();gambarIkon();
+            }
+          }).catch(function(){});
+        }catch(e){}
+      }).catch(function(){});
+      return janji;
+    };
+  }
+  bersihkanIkon();
+  gambarIkon();
+  setInterval(function(){bersihkanIkon();gambarIkon()},700);
+})();
+</script>
+<script>
+/* ===== IKON TIDAK KELAP-KELIP, KOTAK HIJAU DIBUANG ===== */
+(function(){
+  var IKON={
+    '1':['fa-motorcycle','#059669','#ecfdf5'],'2':['fa-burger','#ea580c','#fff7ed'],
+    '3':['fa-car-side','#2563eb','#eff6ff'],'4':['fa-location-dot','#dc2626','#fef2f2'],
+    '5':['fa-box-open','#0d9488','#f0fdfa'],'6':['fa-credit-card','#d97706','#fffbeb'],
+    '7':['fa-handshake','#7c3aed','#f5f3ff'],'8':['fa-mobile-screen-button','#8b5cf6','#faf5ff']};
+  function bersihkan(){
+    try{
+      if(typeof branding!=='undefined'&&branding)branding.icons={};
+      var b=JSON.parse(localStorage.getItem('gonce_branding_v1')||'{}');
+      if(b.icons&&Object.keys(b.icons).length){
+        b.icons={};
+        localStorage.setItem('gonce_branding_v1',JSON.stringify(b));
+      }
+      localStorage.setItem('gonce_icon_lock_v1','{}');
+    }catch(e){}
+  }
+  function gambarSekali(){
+    Object.keys(IKON).forEach(function(id){
+      var box=document.getElementById('home-icon-'+id);
+      if(!box)return;
+      var sudahBenar=!box.querySelector('img')&&box.querySelector('.'+IKON[id][0]);
+      box.style.background=IKON[id][2];
+      box.style.backgroundImage='none';
+      if(!sudahBenar){
+        box.innerHTML='<i class="fa-solid '+IKON[id][0]+' text-2xl" style="color:'+IKON[id][1]+'!important"></i>';
+      }
+    });
+  }
+  /* Setiap branding diterapkan: ikon gambar dibuang dulu,
+     dan kotak ikon yang sudah benar tidak digambar ulang */
+  if(typeof window.applyBranding==='function'&&!window.applyBranding.__ikonTenang){
+    var asli=window.applyBranding;
+    window.applyBranding=function(){
+      bersihkan();
+      var simpan={};
+      Object.keys(IKON).forEach(function(id){
+        var box=document.getElementById('home-icon-'+id);
+        if(box&&!box.querySelector('img')&&box.querySelector('.'+IKON[id][0]))
+          simpan[id]=box.innerHTML;
+      });
+      var r=asli.apply(this,arguments);
+      bersihkan();
+      Object.keys(simpan).forEach(function(id){
+        var box=document.getElementById('home-icon-'+id);
+        if(box)box.innerHTML=simpan[id];
+      });
+      gambarSekali();
+      return r;
+    };
+    window.applyBranding.__ikonTenang=true;
+  }
+  bersihkan();
+  gambarSekali();
+  setInterval(function(){bersihkan();gambarSekali()},1000);
+})();
+</script>

@@ -14456,3 +14456,145 @@ setInterval(function(){
   setTimeout(patchTopUpBalance, 1500);
 })();
 </script>
+<script>
+/* ===== ADMIN TARIK TOPUP + ORDERAN DARI HP LAIN (GOOGLE SHEET) ===== */
+(function(){
+  var GAS='https://script.google.com/macros/s/AKfycbwYP7aC7Y-oXAjFvZWZNNwf-hewAWK_i7RrOwIkRD7i4vdDJJU4LnNkU4PUGVH7odJeKg/exec';
+  if(!window.__blokSupabase){
+    var fetchAsli=window.fetch;
+    window.fetch=function(url,opt){
+      var u=String(url||'');
+      if(u.indexOf('supabase.co')>-1&&/(topup_request|order_pengguna|pengguna)/.test(u)){
+        return Promise.resolve(new Response('[]',{status:200,headers:{'Content-Type':'application/json'}}));
+      }
+      return fetchAsli.apply(this,arguments);
+    };
+    window.__blokSupabase=true;
+  }
+  function final(st){return /approved|rejected|selesai|batal/.test(String(st||'').toLowerCase())}
+  function gabung(list,baru){
+    (baru||[]).forEach(function(o){
+      if(!o||o.id==null)return;
+      var i=list.findIndex(function(x){return String(x.id)===String(o.id)});
+      if(i>=0){
+        var lama=list[i];
+        list[i]=Object.assign({},lama,o);
+        if(final(lama.status)&&!final(o.status))list[i].status=lama.status;
+        if(final(o.status))list[i].status=o.status;
+      }else list.unshift(Object.assign({},o));
+    });
+    return list;
+  }
+  function ambil(tabel){
+    return fetch(GAS+'?table='+tabel+'&t='+Date.now())
+      .then(function(r){return r.text()})
+      .then(function(t){
+        var rows=JSON.parse(t);
+        if(rows&&rows.rows)rows=rows.rows;
+        if(rows&&rows.data&&Array.isArray(rows.data))rows=rows.data;
+        return (rows||[]).map(function(x){return x.data||x}).filter(function(o){return o&&o.id!=null});
+      }).catch(function(){return[]});
+  }
+  function kirim(tabel,list){
+    if(!Array.isArray(list)||!list.length)return Promise.resolve();
+    var rows=list.map(function(o){
+      var row={};
+      row.id=String(o.id);
+      row.nama=o.name||o.nama||o.pemesan||null;
+      row.telepon=o.phone||o.telepon||o.wa||null;
+      row.data=o;
+      row['updated'+'_at']=new Date().toISOString();
+      return row;
+    });
+    return fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({table:tabel,rows:rows})}).catch(function(){});
+  }
+  function kirimSemua(){
+    try{kirim('topup_request',adminTopupRequests)}catch(e){}
+    try{kirim('pengguna',adminUsersData)}catch(e){}
+    try{kirim('order_pengguna',adminOrders)}catch(e){}
+  }
+  function tarik(){
+    return Promise.all([ambil('topup_request'),ambil('pengguna'),ambil('order_pengguna')]).then(function(h){
+      try{if(typeof adminTopupRequests!=='undefined')gabung(adminTopupRequests,h[0])}catch(e){}
+      try{if(typeof adminUsersData!=='undefined')gabung(adminUsersData,h[1])}catch(e){}
+      try{if(typeof adminOrders!=='undefined')gabung(adminOrders,h[2])}catch(e){}
+      if(typeof renderAdminPendingTopups==='function')renderAdminPendingTopups();
+      if(typeof renderAdminPesananPage==='function')renderAdminPesananPage();
+      if(typeof renderActivity==='function')renderActivity();
+      if(typeof updateWalletUI==='function')updateWalletUI();
+      if(typeof saveSharedStateToLocal==='function')saveSharedStateToLocal();
+    });
+  }
+  function pasang(){
+    ['submitTopUpRequest','startOrderSimulation','submitFoodOrderToWA'].forEach(function(nama){
+      if(typeof window[nama]==='function'&&!window[nama].__googleSync){
+        var asli=window[nama];
+        window[nama]=function(){var r=asli.apply(this,arguments);setTimeout(kirimSemua,500);setTimeout(kirimSemua,2000);return r};
+        window[nama].__googleSync=true;
+      }
+    });
+    if(typeof window.confirmTopUpRequest==='function'&&!window.confirmTopUpRequest.__googleSync){
+      var asliKonfirm=window.confirmTopUpRequest;
+      window.confirmTopUpRequest=function(id,approved){
+        try{
+          var req=(adminTopupRequests||[]).find(function(r){return String(r.id)===String(id)});
+          if(req&&approved&&typeof adminUsersData!=='undefined'){
+            var ada=adminUsersData.find(function(u){
+              return String(u.id)===String(req.userId)&&String(u.phone||'').replace(/\D/g,'')===String(req.phone||'').replace(/\D/g,'');
+            });
+            if(!ada)adminUsersData.push({id:req.userId,name:req.name||'Pengguna',phone:req.phone||'',balance:0,tier:'Member'});
+          }
+        }catch(e){}
+        var r=asliKonfirm.apply(this,arguments);
+        setTimeout(kirimSemua,500);
+        setTimeout(kirimSemua,2000);
+        return r;
+      };
+      window.confirmTopUpRequest.__googleSync=true;
+    }
+  }
+  pasang();
+  setTimeout(pasang,1500);
+  setTimeout(pasang,3000);
+  tarik().then(kirimSemua);
+  setInterval(tarik,4000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)tarik()});
+})();
+</script>
+<script>
+/* ===== PASTIKAN SEMUA ORDERAN HP LAIN TERKIRIM KE GOOGLE ===== */
+(function(){
+  function kumpulkan(){
+    try{
+      if(typeof adminOrders==='undefined'||!Array.isArray(adminOrders))return;
+      var sumber=[];
+      try{if(typeof state!=='undefined'&&state){if(state.activeOrder)sumber.push(state.activeOrder);sumber=sumber.concat(state.orderHistory||[])}}catch(e){}
+      try{if(typeof orderHistory!=='undefined')sumber=sumber.concat(orderHistory||[])}catch(e){}
+      try{sumber=sumber.concat(JSON.parse(localStorage.getItem('gonce_food_order_history')||'[]'))}catch(e){}
+      try{
+        var d=JSON.parse(localStorage.getItem('gonce_aktivitas_saya_v1')||'{}');
+        sumber=sumber.concat(d.orders||[]);
+      }catch(e){}
+      sumber.forEach(function(o){
+        if(!o||o.id==null)return;
+        var ada=adminOrders.find(function(x){return String(x.id)===String(o.id)});
+        if(!ada)adminOrders.unshift(Object.assign({},o));
+      });
+    }catch(e){}
+  }
+  function pasang(){
+    ['pushAdminOrderFromActive','startOrderSimulation','submitFoodOrderToWA'].forEach(function(nama){
+      if(typeof window[nama]==='function'&&!window[nama].__kumpulOrder){
+        var asli=window[nama];
+        window[nama]=function(){var r=asli.apply(this,arguments);setTimeout(kumpulkan,400);setTimeout(kumpulkan,1600);return r};
+        window[nama].__kumpulOrder=true;
+      }
+    });
+  }
+  pasang();
+  setTimeout(pasang,1500);
+  setTimeout(pasang,3000);
+  kumpulkan();
+  setInterval(kumpulkan,3000);
+})();
+</script>

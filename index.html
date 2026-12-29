@@ -131,11 +131,11 @@
   /* Kotak ikon layanan: SEMUA sama (solid, khas Gonce) — hanya logo berwarna */
   #home-icon-1, #home-icon-2, #home-icon-3, #home-icon-4,
   #home-icon-5, #home-icon-6, #home-icon-7, #home-icon-8 {
-    background-color: #F4FCE3 !important;
+    background-color: #F4FCE3 !important; /* gojek-light solid */
     background-image: none !important;
-    border: none !important;
-    border-radius: 0.75rem !important; /* rounded-xl seperti dompet GoncePay */
-    box-shadow: none !important;
+    border: 1.5px solid #d9f99d !important;
+    border-radius: 1rem !important;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.06) !important;
     opacity: 1 !important;
   }
   #home-icon-1:hover, #home-icon-2:hover, #home-icon-3:hover, #home-icon-4:hover,
@@ -154,6 +154,70 @@
   button[aria-label="Notifikasi"] i.fa-bell { color: #0f172a !important; }
   button[aria-label="Admin"] i.fa-shield-halved { color: #1d4ed8 !important; }
   button[aria-label="Masuk"] i.fa-user { color: #0f172a !important; }
+</style>
+
+
+<style id="gonce-gonfood-text-colors">
+  /* Gonfood & terkait: teks hitam; harga & jarak merah */
+  #page-gonfood, #page-food-detail, #page-nearby { color: #000; }
+  #page-gonfood .text-slate-400,
+  #page-gonfood .text-slate-500,
+  #page-gonfood .text-slate-600,
+  #page-gonfood .text-slate-700,
+  #page-gonfood .text-slate-800,
+  #page-food-detail .text-slate-400,
+  #page-food-detail .text-slate-500,
+  #page-food-detail .text-slate-600,
+  #page-food-detail .text-slate-700,
+  #page-food-detail .text-slate-800,
+  #page-nearby .text-slate-400,
+  #page-nearby .text-slate-500,
+  #page-nearby .text-slate-600,
+  #page-nearby .text-slate-700,
+  #page-nearby .text-slate-800 {
+    color: #000000 !important;
+  }
+  #food-order-price-display,
+  #food-order-price,
+  #page-food-detail [id*="price"],
+  #page-gonfood [id*="price"],
+  .gonfood-price, .text-price-red {
+    color: #dc2626 !important;
+  }
+  #nearby-gps-status,
+  #est-distance,
+  .store-distance,
+  .gonfood-distance,
+  .text-distance-red,
+  #page-nearby .store-distance,
+  #page-food-detail .store-distance {
+    color: #dc2626 !important;
+  }
+  /* Grid logo Gonfood: 4 kolom, logo mengisi kotak putih */
+  #gonfood-store-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 0.5rem !important;
+  }
+  #gonfood-store-grid > button {
+    padding: 0.375rem !important;
+  }
+  #gonfood-store-grid > button > div:first-child {
+    width: 100% !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 0.75rem !important;
+    overflow: hidden !important;
+    background: #fff !important;
+  }
+  #gonfood-store-grid > button img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    padding: 2px !important;
+  }
+  #gonfood-store-grid > button > span {
+    color: #000 !important;
+    font-size: 10px !important;
+  }
 </style>
 
 </head>
@@ -352,7 +416,7 @@
                             <button onclick="openBooking('Ojek Motor')" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-slate-900 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">HEMAT</span>
-                                    <div id="home-icon-1" class="w-14 h-14 rounded-xl bg-[#F4FCE3] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
+                                    <div id="home-icon-1" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-lime-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
                                         <i class="fa-solid fa-motorcycle text-emerald-600 text-2xl transition"></i>
                                     </div>
                                 </div>
@@ -363,7 +427,7 @@
                             <button type="button" id="btn-home-gonfood" onclick="event.preventDefault();event.stopPropagation();window.openGonfoodPage&&openGonfoodPage();" class="relative z-20 flex flex-col items-center group cursor-pointer">
                                 <div class="relative pointer-events-none">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-red-600 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">FOOD</span>
-                                    <div id="home-icon-2" class="w-14 h-14 rounded-xl bg-[#F4FCE3] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
+                                    <div id="home-icon-2" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-lime-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
                                         <i class="fa-solid fa-burger text-orange-600 text-2xl transition"></i>
                                     </div>
                                 </div>
@@ -374,7 +438,7 @@
                             <button onclick="openBooking('Mobil')" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-slate-900 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">NYAMAN</span>
-                                    <div id="home-icon-3" class="w-14 h-14 rounded-xl bg-[#F4FCE3] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
+                                    <div id="home-icon-3" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-lime-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
                                         <i class="fa-solid fa-car-side text-blue-600 text-2xl transition"></i>
                                     </div>
                                 </div>
@@ -385,7 +449,7 @@
                             <button onclick="switchPage('nearby')" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-red-600 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">GPS</span>
-                                    <div id="home-icon-4" class="w-14 h-14 rounded-xl bg-[#F4FCE3] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
+                                    <div id="home-icon-4" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-lime-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
                                         <i class="fa-solid fa-location-dot text-red-600 text-2xl transition"></i>
                                     </div>
                                 </div>
@@ -396,7 +460,7 @@
                             <button onclick="openBooking('Gonsen')" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-slate-900 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">KIRIM</span>
-                                    <div id="home-icon-5" class="w-14 h-14 rounded-xl bg-[#F4FCE3] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
+                                    <div id="home-icon-5" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-lime-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
                                         <i class="fa-solid fa-box-open text-teal-600 text-2xl transition"></i>
                                     </div>
                                 </div>
@@ -407,7 +471,7 @@
                             <button onclick="openTopUpModal()" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-red-600 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">INSTAN</span>
-                                    <div id="home-icon-6" class="w-14 h-14 rounded-xl bg-[#F4FCE3] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
+                                    <div id="home-icon-6" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-lime-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
                                         <i class="fa-solid fa-credit-card text-amber-600 text-2xl transition"></i>
                                     </div>
                                 </div>
@@ -418,7 +482,7 @@
                             <button id="home-mitra-btn" type="button" onclick="openMitraChoiceModal()" class="relative z-20 flex flex-col items-center group cursor-pointer">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-slate-900 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">MITRA</span>
-                                    <div id="home-icon-7" class="w-14 h-14 rounded-xl bg-[#F4FCE3] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
+                                    <div id="home-icon-7" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-lime-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
                                         <i class="fa-solid fa-handshake text-violet-600 text-2xl transition"></i>
                                     </div>
                                 </div>
@@ -429,7 +493,7 @@
                             <button type="button" onclick="openEwalletModal()" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-violet-600 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">DIGITAL</span>
-                                    <div id="home-icon-8" class="w-14 h-14 rounded-xl bg-[#F4FCE3] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
+                                    <div id="home-icon-8" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-lime-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
                                         <i class="fa-solid fa-mobile-screen-button text-purple-600 text-2xl transition"></i>
                                     </div>
                                 </div>
@@ -1584,7 +1648,7 @@
                             <p><span class="font-bold text-slate-600">Pelanggan:</span> <span id="food-order-customer">-</span></p>
                             <p><span class="font-bold text-slate-600">Pesanan:</span> <span id="food-incoming-note">-</span></p>
                             <p><span class="font-bold text-slate-600">Alamat:</span> <span id="food-order-addr">-</span></p>
-                            <p><span class="font-bold text-slate-600">Ongkir:</span> <span id="food-order-price" class="font-extrabold text-[#BEF711]">Rp 0</span></p>
+                            <p><span class="font-bold text-slate-600">Ongkir:</span> <span id="food-order-price" class="font-extrabold text-red-600">Rp 0</span></p>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
                             <button type="button" onclick="foodAcceptOrder()" class="py-2.5 rounded-xl bg-[#BEF711] text-slate-900 font-extrabold text-xs">Proses</button>
@@ -1748,10 +1812,10 @@
                 </div>
 
                 <div class="px-4 space-y-3">
-                    <p id="gonfood-count-text" class="text-[11px] font-semibold text-slate-500 px-1">Menampilkan toko — ketuk logo/toko untuk buka Menu Poster &amp; Pesan</p>
+                    <p id="gonfood-count-text" class="text-[11px] font-semibold text-black px-1">Menampilkan toko — ketuk logo/toko untuk buka Menu Poster &amp; Pesan</p>
 
                     <!-- Grid 3 Kolom Toko -->
-                    <div id="gonfood-store-grid" class="grid grid-cols-3 gap-2.5"></div>
+                    <div id="gonfood-store-grid" class="grid grid-cols-4 gap-2"></div>
 
                     <!-- Pagination Controls -->
                     <div class="flex items-center justify-between gap-2 pt-1">
@@ -1884,7 +1948,7 @@
                         <div class="flex items-end justify-between gap-3 pt-1">
                             <div>
                                 <p class="text-[10px] font-semibold text-slate-400">Estimasi ongkir</p>
-                                <p id="food-order-price-display" class="text-lg font-black text-slate-900 leading-none mt-0.5">Rp 8.000</p>
+                                <p id="food-order-price-display" class="text-lg font-black text-red-600 leading-none mt-0.5">Rp 8.000</p>
                             </div>
                             <button type="button" onclick="submitFoodOrderToWA()" class="flex-1 max-w-[58%] bg-[#BEF711] hover:bg-[#8FB80D] text-slate-900 font-extrabold text-sm py-3.5 rounded-2xl shadow-lg shadow-emerald-600/25 transition active:scale-[0.98] flex items-center justify-center gap-2">
                                 <i class="fa-brands fa-whatsapp"></i> Pesan Sekarang
@@ -2348,7 +2412,7 @@
                     <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2 min-w-0">
                             <span id="nearby-gps-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
-                            <p id="nearby-gps-status" class="text-[11px] font-bold text-slate-700 truncate">Ketuk GPS untuk mengurutkan jarak</p>
+                            <p id="nearby-gps-status" class="text-[11px] font-bold text-red-600 truncate">Ketuk GPS untuk mengurutkan jarak</p>
                         </div>
                         <button onclick="refreshNearbyGPS()" class="text-[10px] font-extrabold text-[#BEF711] bg-lime-50 px-2.5 py-1 rounded-full shrink-0 hover:bg-emerald-100 transition">
                             Perbarui
@@ -2475,7 +2539,7 @@
                 <!-- Price Summary & Order Button -->
                 <div class="flex items-center justify-between pt-1">
                     <div>
-                        <p class="text-[11px] text-slate-500 font-medium">Estimasi (<span id="est-distance">0</span> km)</p>
+                        <p class="text-[11px] text-slate-500 font-medium">Estimasi (<span id="est-distance" class="text-red-600 font-bold">0</span> km)</p>
                         <div class="flex items-baseline gap-1.5">
                             <p id="est-price" class="text-xl font-extrabold text-slate-800">Rp 0</p>
                             <p id="est-old-price" class="text-xs text-slate-400 line-through hidden">Rp 0</p>
@@ -5038,7 +5102,7 @@
                                 <h3 class="font-black text-sm text-slate-900 truncate">${s.name}</h3>
                                 <p class="text-[11px] font-bold text-[#BEF711] mt-0.5 flex items-center gap-1">
                                     <i class="fa-solid fa-location-dot text-red-500 text-[10px]"></i>
-                                    ${distLabel}
+                                    <span class="store-distance text-red-600 font-bold">${distLabel}</span>
                                 </p>
                                 <p class="text-[10px] text-slate-500 mt-1 line-clamp-2 leading-snug">${s.address||''}</p>
                             </div>
@@ -7760,13 +7824,13 @@ renderGonfoodStores = function() {
   const query = (document.getElementById('gonfood-search-input')?.value || '').toLowerCase();
   const items = gonfoodStoresData.filter(s => (s.name || '').toLowerCase().includes(query));
   grid.innerHTML = items.length ? items.map(s => `
-    <button onclick="openFoodDetail('${(s.name||'').replace(/'/g,"\'")}', '${(s.address||'Surabaya').replace(/'/g,"\'")}', '${s.icon||'fa-store'}', '${s.bg||'bg-lime-50'}', '${s.color||'text-[#BEF711]'}')" class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex flex-col items-center gap-2">
-      <div class="w-14 h-14 ${s.bg||'bg-lime-50'} rounded-2xl flex items-center justify-center overflow-hidden">
-        ${s.logo ? '<img src="' + s.logo + '" class="w-full h-full object-cover">' : '<i class="fa-solid ' + (s.icon||'fa-store') + ' text-2xl ' + (s.color||'text-[#BEF711]') + '"></i>'}
+    <button onclick="openFoodDetail('${(s.name||'').replace(/'/g,"\'")}', '${(s.address||'Surabaya').replace(/'/g,"\'")}', '${s.icon||'fa-store'}', '${s.bg||'bg-lime-50'}', '${s.color||'text-[#BEF711]'}')" class="bg-white rounded-2xl p-1.5 shadow-sm border border-slate-100 flex flex-col items-center gap-1.5 active:scale-95 transition">
+      <div class="w-full aspect-square rounded-xl flex items-center justify-center overflow-hidden bg-white">
+        ${s.logo ? '<img src="' + s.logo + '" class="w-full h-full object-contain p-1">' : '<i class="fa-solid ' + (s.icon||'fa-store') + ' text-2xl text-slate-800"></i>'}
       </div>
-      <span class="text-[11px] font-bold text-slate-800 text-center leading-tight">${s.name}</span>
+      <span class="text-[10px] font-bold text-black text-center leading-tight px-0.5 line-clamp-2">${s.name}</span>
     </button>`).join('')
-    : '<div class="col-span-3 bg-white rounded-2xl p-6 text-center border border-slate-100 text-xs text-slate-400">Belum ada toko. Tambahkan dari Admin.</div>';
+    : '<div class="col-span-4 bg-white rounded-2xl p-6 text-center border border-slate-100 text-xs text-slate-400">Belum ada toko. Tambahkan dari Admin.</div>';
   const count = document.getElementById('gonfood-count-text');
   if (count) count.textContent = 'Menampilkan ' + items.length + ' toko — ketuk logo/toko untuk buka Menu Poster & WhatsApp';
 };
@@ -7937,13 +8001,13 @@ renderGonfoodStores = function(){
   const query = (document.getElementById('gonfood-search-input')?.value || '').toLowerCase();
   const items = real.filter(s => s.name.toLowerCase().includes(query));
   grid.innerHTML = items.length ? items.map(s => `
-    <button onclick="openFoodDetail('${s.name.replace(/'/g,"\\'")}', '${(s.address||'Bojonegoro').replace(/'/g,"\\'")}', 'fa-store', 'bg-lime-50', 'text-[#BEF711]')" class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex flex-col items-center gap-2 active:scale-95 transition">
-      <div class="w-14 h-14 bg-lime-50 rounded-2xl flex items-center justify-center overflow-hidden">
-        ${s.logo ? '<img src="' + s.logo + '" class="w-full h-full object-cover">' : '<i class="fa-solid fa-store text-2xl text-[#BEF711]"></i>'}
+    <button onclick="openFoodDetail('${s.name.replace(/'/g," class="bg-white rounded-2xl p-1.5 shadow-sm border border-slate-100 flex flex-col items-center gap-1.5 active:scale-95 transition">
+      <div class="w-full aspect-square rounded-xl flex items-center justify-center overflow-hidden bg-white">
+        ${s.logo ? '<img src="' + s.logo + '" class="w-full h-full object-contain p-1">' : '<i class="fa-solid fa-store text-2xl text-black"></i>'}
       </div>
-      <span class="text-[11px] font-bold text-slate-800 text-center leading-tight">${s.name}</span>
+      <span class="text-[10px] font-bold text-black text-center leading-tight px-0.5 line-clamp-2">${s.name}</span>
     </button>`).join('')
-    : '<div class="col-span-3 bg-white rounded-2xl p-6 text-center border border-slate-100 text-xs text-slate-400">Belum ada toko. Tambahkan dari Admin.</div>';
+    : '<div class="col-span-4 bg-white rounded-2xl p-6 text-center border border-slate-100 text-xs text-slate-400">Belum ada toko. Tambahkan dari Admin.</div>';
   const count = document.getElementById('gonfood-count-text');
   if (count) count.textContent = 'Menampilkan ' + items.length + ' toko — ketuk logo/toko untuk buka Menu Poster & WhatsApp';
 };
@@ -8257,15 +8321,15 @@ if (typeof shrinkImage !== 'undefined') shrinkImage = amanJernih;
     const query = (document.getElementById('gonfood-search-input')?.value || '').toLowerCase();
     const items = gonfoodStoresData.filter(s => (s.name||'').toLowerCase().includes(query));
     if (!items.length) {
-      grid.innerHTML = '<div class="col-span-3 bg-white rounded-2xl p-6 text-center border border-slate-100 text-xs text-slate-400">Belum ada toko Mitra Food.<br>Admin dapat menambah toko dari Panel Admin → Mitra.</div>';
+      grid.innerHTML = '<div class="col-span-4 bg-white rounded-2xl p-6 text-center border border-slate-100 text-xs text-slate-400">Belum ada toko Mitra Food.<br>Admin dapat menambah toko dari Panel Admin → Mitra.</div>';
     } else {
       grid.innerHTML = items.map(s => `
-        <button onclick="openFoodDetail('${(s.name||'').replace(/'/g,"\\'")}','${(s.address||'Bojonegoro').replace(/'/g,"\\'")}','${s.icon||'fa-store'}','${s.bg||'bg-lime-50'}','${s.color||'text-[#BEF711]'}')" class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex flex-col items-center gap-2 active:scale-95 transition">
-          <div class="w-14 h-14 ${s.bg||'bg-lime-50'} rounded-2xl flex items-center justify-center overflow-hidden">
-            ${s.logo ? '<img src="'+s.logo+'" class="w-full h-full object-cover">' : '<i class="fa-solid '+(s.icon||'fa-store')+' text-2xl '+(s.color||'text-[#BEF711]')+'"></i>'}
-          </div>
-          <span class="text-[11px] font-bold text-slate-800 text-center leading-tight">${s.name}</span>
-        </button>`).join('');
+        <button onclick="openFoodDetail('${(s.name||'').replace(/'/g," class="bg-white rounded-2xl p-1.5 shadow-sm border border-slate-100 flex flex-col items-center gap-1.5 active:scale-95 transition">
+      <div class="w-full aspect-square rounded-xl flex items-center justify-center overflow-hidden bg-white">
+        ${s.logo ? '<img src="'+s.logo+'" class="w-full h-full object-contain p-1">' : '<i class="fa-solid '+(s.icon||'fa-store')+' text-2xl text-black"></i>'}
+      </div>
+      <span class="text-[10px] font-bold text-black text-center leading-tight px-0.5 line-clamp-2">${s.name}</span>
+    </button>`).join('');
     }
     const count = document.getElementById('gonfood-count-text');
     if (count) count.textContent = items.length

@@ -13,6 +13,41 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <!-- Google Font: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+/* Sembunyikan banner + logo sampai branding asli terpasang */
+#top-carousel,#bottom-carousel,#top-carousel-dots,#bottom-carousel-dots,
+.home-hero-bg .w-10.h-10{opacity:0;transition:opacity .25s}
+body.branding-siap #top-carousel,body.branding-siap #bottom-carousel,
+body.branding-siap #top-carousel-dots,body.branding-siap #bottom-carousel-dots,
+body.branding-siap .home-hero-bg .w-10.h-10{opacity:1}
+</style>
+<script>
+// Pasang branding dari penyimpanan HP secepatnya, baru tampilkan
+document.addEventListener('DOMContentLoaded',function(){
+  try{
+    var b=JSON.parse(localStorage.getItem('gonce_branding_v1')||'{}');
+    var slot={'home-top-banner-1':b.bannerTop,'home-top-banner-2':b.bannerTop2,
+              'home-bottom-banner-1':b.bannerBottom,'home-bottom-banner-2':b.bannerBottom2};
+    Object.keys(slot).forEach(function(id){
+      var el=document.getElementById(id); if(!el)return;
+      if(slot[id]){ el.classList.remove('p-4');
+        el.innerHTML='<img src="'+slot[id]+'" alt="Banner Gonce" class="w-full h-full object-cover rounded-2xl">';
+      }else{
+        el.removeAttribute('onclick'); el.style.background='#C6FB19';
+        el.innerHTML='<div class="w-full h-full flex flex-col items-start justify-center px-5">'+
+          '<span class="bg-white text-slate-900 text-[10px] font-black px-2.5 py-0.5 rounded-full">GONCE</span>'+
+          '<p class="text-slate-900 font-black text-xl mt-2 leading-tight">Your Ride, Your Choice</p>'+
+          '<p class="text-slate-800 text-[11px] mt-1">Ada Setiap Saat #GakPakeLama</p></div>';
+      }
+    });
+    var box=document.querySelector('.home-hero-bg .w-10.h-10');
+    if(box&&b.logo){ box.style.background='#fff';
+      box.innerHTML='<img src="'+b.logo+'" alt="Logo Gonce" class="w-full h-full object-contain rounded-xl p-0.5">'; }
+  }catch(e){}
+  requestAnimationFrame(function(){ document.body.classList.add('branding-siap'); });
+});
+setTimeout(function(){ if(document.body)document.body.classList.add('branding-siap'); },3000);
+</script>
     
     <script>
         tailwind.config = {
@@ -15614,3 +15649,355 @@ setInterval(function(){
               o.vouchers=o.vouchers.filter(function(v){
                 return hapus.indexOf(kunciV(v))==
 
+
+</script>
+<script>
+// === FIX BANNER DEMO + LOGO GONCE ===
+(function(){
+  var SLOT = {
+    'home-top-banner-1':'bannerTop',
+    'home-top-banner-2':'bannerTop2',
+    'home-bottom-banner-1':'bannerBottom',
+    'home-bottom-banner-2':'bannerBottom2'
+  };
+
+  function bacaBranding(){
+    var hasil = {};
+    try { hasil = JSON.parse(localStorage.getItem('gonce_branding_v1')||'{}'); } catch(e){}
+    try {
+      var lock = JSON.parse(localStorage.getItem('gonce_branding_lock_v2')||'{}');
+      if (lock.branding) hasil = Object.assign({}, lock.branding, hasil);
+      // banner ke-2 tetap diambil dari lock bila lokal kosong
+      ['bannerTop','bannerTop2','bannerBottom','bannerBottom2','logo'].forEach(function(k){
+        if (!hasil[k] && lock.branding && lock.branding[k]) hasil[k] = lock.branding[k];
+      });
+    } catch(e){}
+    return hasil;
+  }
+
+  function terapkan(){
+    var b = bacaBranding();
+    if (typeof branding !== 'undefined') Object.assign(branding, b);
+
+    // 1) Banner: ada gambar = tampilkan, kosong = banner demo diganti polos Gonce
+    Object.keys(SLOT).forEach(function(id){
+      var el = document.getElementById(id);
+      if (!el) return;
+      var src = b[SLOT[id]];
+      if (src) {
+        if (el.dataset.src !== src) {
+          el.dataset.src = src;
+          el.classList.remove('p-4');
+          el.innerHTML = '<img src="'+src+'" alt="Banner Gonce" class="w-full h-full object-cover rounded-2xl">';
+        }
+      } else if (!el.dataset.bersih) {
+        el.dataset.bersih = '1';
+        el.removeAttribute('onclick');
+        el.className = el.className.replace(/bg-gradient-to-\S+/g,'').replace(/from-\S+/g,'').replace(/via-\S+/g,'').replace(/to-\S+/g,'');
+        el.style.background = '#C6FB19';
+        el.innerHTML =
+          '<div class="w-full h-full flex flex-col items-start justify-center px-5">' +
+            '<span class="bg-white text-slate-900 text-[10px] font-black px-2.5 py-0.5 rounded-full">GONCE</span>' +
+            '<p class="text-slate-900 font-black text-xl mt-2 leading-tight">Your Ride, Your Choice</p>' +
+            '<p class="text-slate-800 text-[11px] mt-1">Ada Setiap Saat #GakPakeLama</p>' +
+          '</div>';
+      }
+    });
+
+    // 2) Logo: tidak terpotong + tampil di header dan login
+    if (b.logo) {
+      var kotak = [];
+      var header = document.querySelector('.home-hero-bg .w-10.h-10');
+      if (header) kotak.push(header);
+      document.querySelectorAll('[id*="auth"] svg, [id*="login"] svg, [id*="masuk"] svg').forEach(function(svg){
+        if (svg.parentElement) kotak.push(svg.parentElement);
+      });
+      var prev = document.getElementById('admin-main-logo-preview');
+      if (prev) kotak.push(prev);
+      kotak.forEach(function(box){
+        if (box.dataset.logoSrc === b.logo) return;
+        box.dataset.logoSrc = b.logo;
+        box.style.background = '#fff';
+        box.innerHTML = '<img src="'+b.logo+'" alt="Logo Gonce" class="w-full h-full object-contain rounded-xl p-0.5">';
+      });
+    }
+  }
+
+  terapkan();
+  window.addEventListener('load', terapkan);
+  setInterval(terapkan, 2000); // menangkap hasil sinkron cloud, termasuk banner ke-2
+})();
+</script>
+<script>
+// === PENJAGA BANNER + LOGO (anti kelap-kelip) ===
+(function(){
+  var SLOT = {
+    'home-top-banner-1':'bannerTop','home-top-banner-2':'bannerTop2',
+    'home-bottom-banner-1':'bannerBottom','home-bottom-banner-2':'bannerBottom2'
+  };
+  var DEMO = ['Tarif Hemat','8.000an','Diskon s/d 50%','Potongan Rp15.000','Kuliner Hemat','Spesial Hari Ini'];
+  var sibuk = false;
+
+  function baca(){
+    var h = {};
+    try { h = JSON.parse(localStorage.getItem('gonce_branding_v1')||'{}'); } catch(e){}
+    try {
+      var l = JSON.parse(localStorage.getItem('gonce_branding_lock_v2')||'{}');
+      if (l.branding) ['bannerTop','bannerTop2','bannerBottom','bannerBottom2','logo'].forEach(function(k){
+        if (!h[k] && l.branding[k]) h[k] = l.branding[k];
+      });
+    } catch(e){}
+    return h;
+  }
+
+  function jaga(){
+    if (sibuk) return; sibuk = true;
+    try {
+      var b = baca();
+      Object.keys(SLOT).forEach(function(id){
+        var el = document.getElementById(id); if (!el) return;
+        var src = b[SLOT[id]];
+        if (src) {
+          var img = el.querySelector('img');
+          if (!img || img.getAttribute('src') !== src) {
+            el.classList.remove('p-4');
+            el.innerHTML = '<img src="'+src+'" alt="Banner Gonce" class="w-full h-full object-cover rounded-2xl">';
+          }
+        } else if (DEMO.some(function(t){ return el.innerHTML.indexOf(t) > -1; })) {
+          el.removeAttribute('onclick');
+          el.style.background = '#C6FB19';
+          el.innerHTML = '<div class="w-full h-full flex flex-col items-start justify-center px-5">' +
+            '<span class="bg-white text-slate-900 text-[10px] font-black px-2.5 py-0.5 rounded-full">GONCE</span>' +
+            '<p class="text-slate-900 font-black text-xl mt-2 leading-tight">Your Ride, Your Choice</p>' +
+            '<p class="text-slate-800 text-[11px] mt-1">Ada Setiap Saat #GakPakeLama</p></div>';
+        }
+      });
+      if (b.logo) {
+        var box = document.querySelector('.home-hero-bg .w-10.h-10');
+        if (box) {
+          var img = box.querySelector('img');
+          if (!img || img.getAttribute('src') !== b.logo || img.className.indexOf('object-contain') < 0) {
+            box.style.background = '#fff';
+            box.innerHTML = '<img src="'+b.logo+'" alt="Logo Gonce" class="w-full h-full object-contain rounded-xl p-0.5">';
+          }
+        }
+      }
+    } catch(e){}
+    sibuk = false;
+  }
+
+  jaga();
+  new MutationObserver(jaga).observe(document.body, {childList:true, subtree:true});
+  setInterval(jaga, 500);
+})();
+</script>
+<script>
+// === VOUCHER IKUT ADMIN: hapus di Admin = hilang di semua HP ===
+(function(){
+  var KUNCI = 'gonce_voucher_hapus_v1';
+  function daftar(){
+    try { return JSON.parse(localStorage.getItem(KUNCI)||'[]'); } catch(e){ return []; }
+  }
+  function simpan(a){ try { localStorage.setItem(KUNCI, JSON.stringify(a)); } catch(e){} }
+  function kodeV(v){ return String((v&&(v.code||v.id))||'').toUpperCase(); }
+  function gabung(baru){
+    if (!Array.isArray(baru) || !baru.length) return false;
+    var a = daftar(), berubah = false;
+    baru.forEach(function(k){
+      k = String(k||'').toUpperCase();
+      if (k && a.indexOf(k) < 0) { a.push(k); berubah = true; }
+    });
+    if (berubah) simpan(a);
+    return berubah;
+  }
+  function bersihkan(){
+    var hapus = daftar(); if (!hapus.length) return;
+    if (typeof vouchers !== 'undefined' && Array.isArray(vouchers)) {
+      for (var i = vouchers.length-1; i >= 0; i--)
+        if (hapus.indexOf(kodeV(vouchers[i])) > -1) vouchers.splice(i,1);
+      window.vouchers = vouchers;
+    }
+    // buang juga dari klaim milik pengguna ini
+    try {
+      Object.keys(localStorage).forEach(function(k){
+        if (k.toLowerCase().indexOf('voucher') < 0 || k === KUNCI) return;
+        var isi = localStorage.getItem(k)||'';
+        hapus.forEach(function(c){ if (isi.toUpperCase().indexOf(c) > -1) {
+          try { var j = JSON.parse(isi);
+            if (Array.isArray(j)) localStorage.setItem(k, JSON.stringify(j.filter(function(x){
+              return String(x&&x.code||x).toUpperCase() !== c; })));
+          } catch(e){}
+        }});
+      });
+    } catch(e){}
+    if (typeof state !== 'undefined' && state && state.appliedVoucher &&
+        hapus.indexOf(String(state.appliedVoucher.code||'').toUpperCase()) > -1)
+      state.appliedVoucher = null;
+    try { if (typeof saveSharedStateToLocal==='function') saveSharedStateToLocal(); } catch(e){}
+    try { if (typeof renderPromos==='function') renderPromos(); } catch(e){}
+    try { if (typeof renderAdminVouchers==='function') renderAdminVouchers(); } catch(e){}
+  }
+  function kirim(){
+    try { if (typeof window.gonceForcePushAll==='function') window.gonceForcePushAll(); } catch(e){}
+    try { if (typeof window.gonceCloudPush==='function') window.gonceCloudPush(true); } catch(e){}
+    try { if (typeof syncWithGoogleAppsScript==='function') syncWithGoogleAppsScript('push'); } catch(e){}
+  }
+
+  // 1) Hapus di Admin: catat kodenya, lalu kirim ke cloud saat itu juga
+  var hapusAsli = window.deleteAdminVoucher;
+  window.deleteAdminVoucher = function(idx){
+    var v = (typeof vouchers!=='undefined' && vouchers) ? vouchers[idx] : null;
+    if (v) gabung([v.code, v.id]);
+    var r = hapusAsli ? hapusAsli.apply(this, arguments) : undefined;
+    bersihkan(); kirim();
+    return r;
+  };
+
+  // 2) Semua kiriman ke cloud wajib membawa daftar hapusan + tanpa voucher terhapus
+  if (!window.__voucherIkutAdmin) {
+    window.__voucherIkutAdmin = true;
+    var fetchAsli = window.fetch;
+    window.fetch = function(url, opt){
+      try {
+        if (opt && opt.method === 'POST' && typeof opt.body === 'string' &&
+            (opt.body.indexOf('vouchers') > -1 || opt.body.indexOf('gonce_state') > -1)) {
+          var isi = JSON.parse(opt.body), hapus = daftar();
+          (function telusuri(o){
+            if (!o || typeof o !== 'object') return;
+            if (Array.isArray(o.vouchers))
+              o.vouchers = o.vouchers.filter(function(v){ return hapus.indexOf(kodeV(v)) < 0; });
+            o.voucherHapus = hapus;
+            if (!o.deletedIds || typeof o.deletedIds !== 'object') o.deletedIds = {};
+            o.deletedIds.voucher = hapus;
+            Object.keys(o).forEach(function(k){ telusuri(o[k]); });
+          })(isi);
+          opt = Object.assign({}, opt, {body: JSON.stringify(isi)});
+        }
+      } catch(e){}
+      var janji = fetchAsli.apply(this, arguments.length > 1 ? [url, opt] : [url]);
+      // 3) Semua jawaban cloud: ambil daftar hapusan Admin, terapkan di HP ini
+      try {
+        janji.then(function(res){
+          if (!res || !res.clone) return;
+          res.clone().text().then(function(teks){
+            if (!teks || teks.indexOf('voucherHapus') < 0 && teks.indexOf('deletedIds') < 0) return;
+            var ketemu = [];
+            (function cari(o){
+              if (!o || typeof o !== 'object') return;
+              if (Array.isArray(o.voucherHapus)) ketemu = ketemu.concat(o.voucherHapus);
+              if (o.deletedIds && Array.isArray(o.deletedIds.voucher)) ketemu = ketemu.concat(o.deletedIds.voucher);
+              Object.keys(o).forEach(function(k){ cari(o[k]); });
+            })(JSON.parse(teks));
+            if (gabung(ketemu)) bersihkan();
+          }).catch(function(){});
+        }).catch(function(){});
+      } catch(e){}
+      return janji;
+    };
+  }
+
+  bersihkan();
+  setInterval(bersihkan, 3000);
+})();
+</script>
+<script>
+// === BANNER + LOGO TERSIMPAN DI DATABASE APPS SCRIPT SHEET ===
+(function(){
+  var GAS = 'https://script.google.com/macros/s/AKfycbwYP7aC7Y-oXAjFvZWZNNwf-hewAWK_i7RrOwIkRD7i4vdDJJU4LnNkU4PUGVH7odJeKg/exec';
+  var SLOT = {top:'bannerTop',top1:'bannerTop',top2:'bannerTop2',
+              bottom:'bannerBottom',bottom1:'bannerBottom',bottom2:'bannerBottom2'};
+
+  function kecilkan(file, max, mutu, cb){
+    var img = new Image();
+    img.onload = function(){
+      var r = Math.min(1, max/Math.max(img.width,img.height));
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.width*r); c.height = Math.round(img.height*r);
+      var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,c.width,c.height);
+      x.drawImage(img,0,0,c.width,c.height);
+      cb(c.toDataURL('image/jpeg', mutu));
+    };
+    img.src = URL.createObjectURL(file);
+  }
+  function brandingLokal(){
+    try { return JSON.parse(localStorage.getItem('gonce_branding_v1')||'{}'); } catch(e){ return {}; }
+  }
+  function simpanLokal(b){
+    b.stamp = Date.now(); b.icons = {};
+    localStorage.setItem('gonce_branding_v1', JSON.stringify(b));
+    localStorage.setItem('gonce_branding_lock_v2', JSON.stringify({branding:b, stamp:b.stamp}));
+    if (typeof branding !== 'undefined') Object.assign(branding, b);
+    if (typeof applyBranding === 'function') applyBranding();
+  }
+
+  // Tulis ke Sheet: 1 baris per potongan gambar
+  function tulisSheet(b){
+    var rows = [{id:'manifest', data:{stamp:b.stamp,
+      slot:['logo','bannerTop','bannerTop2','bannerBottom','bannerBottom2']
+        .filter(function(k){ return !!b[k]; })}}];
+    ['logo','bannerTop','bannerTop2','bannerBottom','bannerBottom2'].forEach(function(k){
+      if (!b[k]) return;
+      for (var i=0; i<b[k].length; i+=30000)
+        rows.push({id:k+'_'+(i/30000), data:{slot:k, urut:i/30000, isi:b[k].substr(i,30000)}});
+    });
+    return fetch(GAS, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({table:'branding', rows:rows, replace:true})})
+      .then(function(){ return verifikasi(b); });
+  }
+  // Baca balik dari Sheet untuk memastikan benar-benar tersimpan
+  function verifikasi(b){
+    return fetch(GAS+'?table=branding&t='+Date.now()).then(function(r){return r.text();})
+    .then(function(t){
+      var j = JSON.parse(t), rows = Array.isArray(j) ? j : (j.rows||j.data||[]);
+      var ada = rows.some(function(r){ return r && r.id==='manifest' && r.data && r.data.stamp===b.stamp; });
+      if (typeof showToast==='function')
+        showToast(ada ? 'Banner & logo tersimpan di Database Sheet ✓'
+                      : 'Belum terverifikasi di Sheet, coba unggah lagi', ada?'success':'error');
+      return ada;
+    }).catch(function(){ return false; });
+  }
+  // Semua HP membaca dari tabel branding
+  function bacaSheet(){
+    fetch(GAS+'?table=branding&t='+Date.now()).then(function(r){return r.text();})
+    .then(function(t){
+      var j = JSON.parse(t), rows = Array.isArray(j) ? j : (j.rows||j.data||[]);
+      var man = rows.filter(function(r){return r&&r.id==='manifest';})[0];
+      if (!man || !man.data) return;
+      var lokal = brandingLokal();
+      if ((lokal.stamp||0) >= (man.data.stamp||0)) return;
+      var b = {stamp:man.data.stamp};
+      rows.forEach(function(r){
+        if (!r || !r.data || !r.data.slot) return;
+        b[r.data.slot] = b[r.data.slot] || [];
+        b[r.data.slot][r.data.urut] = r.data.isi;
+      });
+      Object.keys(b).forEach(function(k){ if (Array.isArray(b[k])) b[k] = b[k].join(''); });
+      simpanLokal(b);
+    }).catch(function(){});
+  }
+
+  function unggah(kunci, file, max, mutu){
+    kecilkan(file, max, mutu, function(src){
+      var b = brandingLokal(); b[kunci] = src;
+      simpanLokal(b);
+      if (typeof showToast==='function') showToast('Menyimpan ke Database Sheet...','info');
+      tulisSheet(b);
+    });
+  }
+  window.applyHomeBanner = function(which, event){
+    var f = event.target.files && event.target.files[0];
+    if (f && SLOT[which]) unggah(SLOT[which], f, 720, 0.72);
+    event.target.value = '';
+  };
+  window.previewAdminMainLogo = function(event){
+    var f = event.target.files && event.target.files[0];
+    if (f) unggah('logo', f, 320, 0.85);
+    event.target.value = '';
+  };
+
+  bacaSheet();
+  setInterval(bacaSheet, 15000);
+})();
+</script>
+</body>
+</html>

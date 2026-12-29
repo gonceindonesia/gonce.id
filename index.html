@@ -131,11 +131,11 @@
   /* Kotak ikon layanan: SEMUA sama (solid, khas Gonce) — hanya logo berwarna */
   #home-icon-1, #home-icon-2, #home-icon-3, #home-icon-4,
   #home-icon-5, #home-icon-6, #home-icon-7, #home-icon-8 {
-    background-color: #F4FCE3 !important; /* gojek-light solid */
+    background-color: #F4FCE3 !important;
     background-image: none !important;
-    border: 1.5px solid #d9f99d !important;
-    border-radius: 1rem !important;
-    box-shadow: 0 1px 2px rgba(15,23,42,0.06) !important;
+    border: none !important;
+    border-radius: 0.75rem !important; /* rounded-xl seperti dompet GoncePay */
+    box-shadow: none !important;
     opacity: 1 !important;
   }
   #home-icon-1:hover, #home-icon-2:hover, #home-icon-3:hover, #home-icon-4:hover,
@@ -352,7 +352,7 @@
                             <button onclick="openBooking('Ojek Motor')" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-slate-900 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">HEMAT</span>
-                                    <div id="home-icon-1" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-lime-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
+                                    <div id="home-icon-1" class="w-14 h-14 rounded-xl bg-[#F4FCE3] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
                                         <i class="fa-solid fa-motorcycle text-emerald-600 text-2xl transition"></i>
                                     </div>
                                 </div>
@@ -363,7 +363,7 @@
                             <button type="button" id="btn-home-gonfood" onclick="event.preventDefault();event.stopPropagation();window.openGonfoodPage&&openGonfoodPage();" class="relative z-20 flex flex-col items-center group cursor-pointer">
                                 <div class="relative pointer-events-none">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-red-600 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">FOOD</span>
-                                    <div id="home-icon-2" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-lime-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
+                                    <div id="home-icon-2" class="w-14 h-14 rounded-xl bg-[#F4FCE3] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
                                         <i class="fa-solid fa-burger text-orange-600 text-2xl transition"></i>
                                     </div>
                                 </div>
@@ -374,7 +374,7 @@
                             <button onclick="openBooking('Mobil')" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-slate-900 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">NYAMAN</span>
-                                    <div id="home-icon-3" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-lime-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
+                                    <div id="home-icon-3" class="w-14 h-14 rounded-xl bg-[#F4FCE3] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
                                         <i class="fa-solid fa-car-side text-blue-600 text-2xl transition"></i>
                                     </div>
                                 </div>
@@ -385,7 +385,7 @@
                             <button onclick="switchPage('nearby')" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-red-600 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">GPS</span>
-                                    <div id="home-icon-4" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-lime-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
+                                    <div id="home-icon-4" class="w-14 h-14 rounded-xl bg-[#F4FCE3] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
                                         <i class="fa-solid fa-location-dot text-red-600 text-2xl transition"></i>
                                     </div>
                                 </div>
@@ -396,7 +396,7 @@
                             <button onclick="openBooking('Gonsen')" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-slate-900 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">KIRIM</span>
-                                    <div id="home-icon-5" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-lime-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
+                                    <div id="home-icon-5" class="w-14 h-14 rounded-xl bg-[#F4FCE3] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
                                         <i class="fa-solid fa-box-open text-teal-600 text-2xl transition"></i>
                                     </div>
                                 </div>
@@ -407,7 +407,7 @@
                             <button onclick="openTopUpModal()" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-red-600 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">INSTAN</span>
-                                    <div id="home-icon-6" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-lime-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
+                                    <div id="home-icon-6" class="w-14 h-14 rounded-xl bg-[#F4FCE3] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
                                         <i class="fa-solid fa-credit-card text-amber-600 text-2xl transition"></i>
                                     </div>
                                 </div>
@@ -418,7 +418,7 @@
                             <button id="home-mitra-btn" type="button" onclick="openMitraChoiceModal()" class="relative z-20 flex flex-col items-center group cursor-pointer">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-slate-900 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">MITRA</span>
-                                    <div id="home-icon-7" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-lime-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
+                                    <div id="home-icon-7" class="w-14 h-14 rounded-xl bg-[#F4FCE3] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
                                         <i class="fa-solid fa-handshake text-violet-600 text-2xl transition"></i>
                                     </div>
                                 </div>
@@ -429,7 +429,7 @@
                             <button type="button" onclick="openEwalletModal()" class="flex flex-col items-center group">
                                 <div class="relative">
                                     <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 bg-violet-600 text-white text-[8px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-sm whitespace-nowrap">DIGITAL</span>
-                                    <div id="home-icon-8" class="w-14 h-14 rounded-2xl bg-[#F4FCE3] border border-lime-200 flex items-center justify-center shadow-sm group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
+                                    <div id="home-icon-8" class="w-14 h-14 rounded-xl bg-[#F4FCE3] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#E8FF8A] transition duration-200 overflow-hidden">
                                         <i class="fa-solid fa-mobile-screen-button text-purple-600 text-2xl transition"></i>
                                     </div>
                                 </div>

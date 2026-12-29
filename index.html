@@ -15392,4 +15392,178 @@ setInterval(function(){
   },1500);
 })();
 </script>
+<script>
+/* ===== KARTU PESANAN BERJALAN HANYA MILIK PROFIL SENDIRI ===== */
+(function(){
+  function nomor(x){return String(x||'').replace(/\D/g,'').replace(/^62/,'0')}
+  function hpSaya(){
+    try{
+      var u=JSON.parse(localStorage.getItem('gonce_current_user')||'null');
+      return u?nomor(u.phone):'';
+    }catch(e){return''}
+  }
+  function daftarSaya(){
+    try{return JSON.parse(localStorage.getItem('gonce_pesanan_saya_v1')||'{}')}
+    catch(e){return{}}
+  }
+  function catatSaya(id){
+    if(!id)return;
+    var d=daftarSaya();d[String(id)]=hpSaya();
+    try{localStorage.setItem('gonce_pesanan_saya_v1',JSON.stringify(d))}catch(e){}
+  }
+  /* Pesanan yang dibuat dari HP ini dicatat sebagai milik sendiri */
+  function pasangCatat(){
+    if(typeof window.pushAdminOrderFromActive==='function'&&
+       !window.pushAdminOrderFromActive.__catatSaya){
+      var asli=window.pushAdminOrderFromActive;
+      window.pushAdminOrderFromActive=function(o){
+        if(o&&o.id)catatSaya(o.id);
+        return asli.apply(this,arguments);
+      };
+      window.pushAdminOrderFromActive.__catatSaya=true;
+    }
+  }
+  function milikSaya(o){
+    if(!o||!o.id)return false;
+    var d=daftarSaya();
+    if(d[String(o.id)]!==undefined)return d[String(o.id)]===hpSaya();
+    try{
+      var a=JSON.parse(localStorage.getItem('gonce_aktivitas_saya_v1')||'{}');
+      if((a.orders||[]).some(function(x){return x&&String(x.id)===String(o.id)}))return true;
+    }catch(e){}
+    return false;
+  }
+  function rapikan(){
+    if(sessionStorage.getItem('gonce_admin')==='1')return;
+    var me=hpSaya();
+    /* Cabut cap pemilik palsu dari pesanan orang lain */
+    var sumber=[];
+    try{if(typeof state!=='undefined'&&state){
+      if(state.activeOrder)sumber.push(state.activeOrder);
+      sumber=sumber.concat(state.orderHistory||[]);
+    }}catch(e){}
+    try{if(typeof orderHistory!=='undefined')sumber=sumber.concat(orderHistory||[])}catch(e){}
+    sumber.forEach(function(o){
+      if(o&&me&&nomor(o.phone)===me&&!milikSaya(o)){
+        delete o.phone;delete o.userId;
+      }
+    });
+    /* Kartu hanya untuk pesanan sendiri yang masih berjalan */
+    var kartu=document.getElementById('home-active-order-card');
+    var teks=document.getElementById('home-active-status');
+    var aktif=null;
+    try{
+      var semua=(typeof getUserActivityOrders==='function')?getUserActivityOrders():[];
+      aktif=semua.filter(function(o){
+        var st=String(o.status||'').toLowerCase();
+        return milikSaya(o)&&/baru|proses|whatsapp|wa/.test(st);
+      }).sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)})[0]||null;
+    }catch(e){}
+    if(!aktif&&typeof state!=='undefined'&&state&&state.activeOrder&&
+       milikSaya(state.activeOrder)){
+      var st2=String(state.activeOrder.status||'').toLowerCase();
+      if(/baru|proses|whatsapp|wa/.test(st2))aktif=state.activeOrder;
+    }
+    if(kartu){
+      if(aktif){
+        kartu.classList.remove('hidden');
+        if(teks)teks.textContent=
+          String(aktif.status).toLowerCase()==='proses'
+          ?'Sedang diproses Admin...':'Menunggu konfirmasi Admin...';
+      }else{
+        kartu.classList.add('hidden');
+      }
+    }
+    if(typeof state!=='undefined'&&state&&state.activeOrder&&
+       !milikSaya(state.activeOrder)){
+      state.activeOrder=null;
+    }
+  }
+  pasangCatat();
+  setTimeout(pasangCatat,1500);
+  rapikan();
+  setInterval(rapikan,1000);
+})();
+</script>
+<script>
+/* ===== VOUCHER DIHAPUS ADMIN HILANG DI SEMUA HP ===== */
+(function(){
+  var KEY='gonce_voucher_hapus_v2';
+  function daftar(){
+    try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}
+  }
+  function simpan(d){
+    try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}
+  }
+  function kunciV(v){
+    return String((v&&v.code)||'').trim().toUpperCase()+'|'+
+           String((v&&v.service)||'').trim().toLowerCase();
+  }
+  function bersihkan(){
+    var hapus=daftar();
+    if(!hapus.length)return;
+    try{
+      var sebelum=(vouchers||[]).length;
+      vouchers=(vouchers||[]).filter(function(v){
+        return hapus.indexOf(kunciV(v))===-1;
+      });
+      window.vouchers=vouchers;
+      if(vouchers.length!==sebelum){
+        try{renderPromos()}catch(e){}
+        try{renderAdminVouchers()}catch(e){}
+      }
+    }catch(e){}
+  }
+  function catatHapus(v){
+    if(!v||!v.code)return;
+    var d=daftar(),k=kunciV(v);
+    if(d.indexOf(k)===-1){d.push(k);simpan(d)}
+    /* Cabut catatan lama per kode saja, biar layanan lain tidak ikut hilang */
+    try{
+      var t=JSON.parse(localStorage.getItem('gonce_deleted_ids_v1')||'{}');
+      if(Array.isArray(t.voucher)){
+        t.voucher=t.voucher.filter(function(c){
+          return String(c).toUpperCase()!==String(v.code).toUpperCase();
+        });
+        localStorage.setItem('gonce_deleted_ids_v1',JSON.stringify(t));
+      }
+    }catch(e){}
+  }
+  function kirim(){
+    [300,2000,5000].forEach(function(j){
+      setTimeout(function(){
+        try{if(typeof window.gonceCloudPush==='function')window.gonceCloudPush(true)}catch(e){}
+        try{if(typeof window.syncWithGoogleAppsScript==='function')window.syncWithGoogleAppsScript('push')}catch(e){}
+      },j);
+    });
+  }
+  /* Hapus dari Admin dicatat per kode + layanan */
+  function pasangHapus(){
+    if(typeof window.deleteAdminVoucher==='function'&&
+       !window.deleteAdminVoucher.__hapusSemuaHp){
+      var asli=window.deleteAdminVoucher;
+      window.deleteAdminVoucher=function(idx){
+        var v=(typeof vouchers!=='undefined'&&vouchers)?vouchers[idx]:null;
+        catatHapus(v);
+        var r=asli.apply(this,arguments);
+        bersihkan();kirim();
+        return r;
+      };
+      window.deleteAdminVoucher.__hapusSemuaHp=true;
+    }
+  }
+  if(!window.__voucherHapusPintu){
+    window.__voucherHapusPintu=true;
+    var fetchBawah=window.fetch;
+    window.fetch=function(url,opt){
+      /* Keluar: voucher terhapus disaring, daftar hapusan selalu ikut */
+      try{
+        if(opt&&opt.method==='POST'&&typeof opt.body==='string'&&
+           (opt.body.indexOf('vouchers')>-1||opt.body.indexOf('voucherHapus')>-1)){
+          var isi=JSON.parse(opt.body),hapus=daftar();
+          (function telusuri(o){
+            if(!o||typeof o!=='object')return;
+            if(Array.isArray(o.vouchers)){
+              o.vouchers=o.vouchers.filter(function(v){
+                return hapus.indexOf(kunciV(v))==
 

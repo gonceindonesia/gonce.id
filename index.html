@@ -16116,5 +16116,27 @@ setInterval(function(){
   visibility: visible !important;
 }
 </style>
+<script>
+// Hilangkan himbauan Pesanan Sedang Berjalan + paksa banner tampil
+(function(){
+  function bersihkan(){
+    document.querySelectorAll('div,button,a').forEach(function(el){
+      if ((el.textContent||'').indexOf('Pesanan Sedang Berjalan') > -1 &&
+          (el.textContent||'').indexOf('Menunggu konfirmasi Admin') > -1 &&
+          el.children.length < 6) {
+        el.style.display = 'none';
+      }
+    });
+    ['top-carousel','bottom-carousel','top-carousel-dots','bottom-carousel-dots']
+    .forEach(function(id){
+      var el = document.getElementById(id);
+      if (el) { el.style.opacity = '1'; el.style.visibility = 'visible'; }
+    });
+  }
+  bersihkan();
+  window.addEventListener('load', bersihkan);
+  setInterval(bersihkan, 1000);
+})();
+</script>
 </body>
 </html>

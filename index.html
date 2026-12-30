@@ -16079,5 +16079,52 @@ setInterval(function(){
   cek(); window.addEventListener('load', cek); setInterval(cek, 20000);
 })();
 </script>
+<style>
+/* Banner atas dan bawah rasio 2:1 */
+#home-top-banner-1, #home-top-banner-2,
+#home-bottom-banner-1, #home-bottom-banner-2 {
+  aspect-ratio: 2 / 1 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+#home-top-banner-1 img, #home-top-banner-2 img,
+#home-bottom-banner-1 img, #home-bottom-banner-2 img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block;
+}
+</style>
+<script>
+// Order tanpa login, TopUp tetap wajib login
+(function(){
+  function pengguna(){
+    try{ return JSON.parse(localStorage.getItem('gonce_current_user')||'null'); }catch(e){ return null; }
+  }
+  function tamu(){
+    var u = pengguna();
+    return !u || u.tamu === true;
+  }
+  // Belum login = otomatis jadi Tamu, order langsung jalan
+  if (!pengguna()) {
+    localStorage.setItem('gonce_current_user',
+      JSON.stringify({name:'Tamu', nama:'Tamu', phone:'', tamu:true}));
+  }
+  // Ikon TopUp ditahan kalau masih Tamu
+  document.addEventListener('click', function(e){
+    var el = e.target.closest('button,a,div[onclick]');
+    if (!el) return;
+    var teks = (el.textContent||'').toLowerCase().replace(/\s+/g,'');
+    var kode = (el.getAttribute('onclick')||'').toLowerCase();
+    var topup = teks.indexOf('topup') > -1 || kode.indexOf('topup') > -1;
+    if (topup && tamu()) {
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      if (typeof showToast === 'function') showToast('Login dulu untuk TopUp ya', 'info');
+      if (typeof openUserAuthModal === 'function') openUserAuthModal('login');
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>

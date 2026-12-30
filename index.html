@@ -15999,5 +15999,85 @@ setInterval(function(){
   setInterval(bacaSheet, 15000);
 })();
 </script>
+<script>
+// HP pengguna lain: ambil banner dari Sheet lalu langsung tampilkan
+(function(){
+  var GAS = 'https://script.google.com/macros/s/AKfycbwYP7aC7Y-oXAjFvZWZNNwf-hewAWK_i7RrOwIkRD7i4vdDJJU4LnNkU4PUGVH7odJeKg/exec';
+  var SLOT = {'home-top-banner-1':'bannerTop','home-top-banner-2':'bannerTop2',
+              'home-bottom-banner-1':'bannerBottom','home-bottom-banner-2':'bannerBottom2'};
+  function tampil(b){
+    Object.keys(SLOT).forEach(function(id){
+      var el = document.getElementById(id), src = b[SLOT[id]];
+      if (!el || !src) return;
+      var img = el.querySelector('img');
+      if (!img || img.getAttribute('src') !== src) {
+        el.dataset.src = src; el.classList.remove('p-4');
+        el.innerHTML = '<img src="'+src+'" alt="Banner Gonce" class="w-full h-full object-cover rounded-2xl">';
+      }
+    });
+    if (document.body) document.body.classList.add('branding-siap');
+  }
+  function ambil(){
+    fetch(GAS+'?table=branding&t='+Date.now()).then(function(r){return r.text();})
+    .then(function(t){
+      var j = JSON.parse(t), rows = Array.isArray(j) ? j : (j.rows||j.data||[]);
+      var b = {};
+      try{ b = JSON.parse(localStorage.getItem('gonce_branding_v1')||'{}'); }catch(e){}
+      var baru = {};
+      rows.forEach(function(r){
+        if (!r || !r.data || !r.data.slot) return;
+        baru[r.data.slot] = baru[r.data.slot] || [];
+        baru[r.data.slot][r.data.urut] = r.data.isi;
+      });
+      Object.keys(baru).forEach(function(k){ b[k] = baru[k].join(''); });
+      b.stamp = Date.now();
+      try{ localStorage.setItem('gonce_branding_v1', JSON.stringify(b)); }catch(e){}
+      tampil(b);
+    }).catch(function(){});
+  }
+  ambil();
+  window.addEventListener('load', ambil);
+  window.addEventListener('pageshow', ambil);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) ambil(); });
+  setInterval(ambil, 20000);
+})();
+</script>
+<script>
+// Voucher yang dihapus Admin ikut hilang di semua HP
+(function(){
+  var GAS = 'https://script.google.com/macros/s/AKfycbwYP7aC7Y-oXAjFvZWZNNwf-hewAWK_i7RrOwIkRD7i4vdDJJU4LnNkU4PUGVH7odJeKg/exec';
+  function kode(v){ return String((v && (v.code||v.kode||v.id||v.name||v.nama)) || '').toLowerCase(); }
+  function kumpul(o, hasil){
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o.voucherHapus)) o.voucherHapus.forEach(function(x){ hasil.push(String(x).toLowerCase()); });
+    if (o.deletedIds && Array.isArray(o.deletedIds.voucher))
+      o.deletedIds.voucher.forEach(function(x){ hasil.push(String(x).toLowerCase()); });
+    Object.keys(o).forEach(function(k){ kumpul(o[k], hasil); });
+  }
+  function bersihkan(hapus){
+    if (!hapus.length) return;
+    ['gonce_user_vouchers','gonce_my_claimed_vouchers'].forEach(function(kunci){
+      try{
+        var isi = JSON.parse(localStorage.getItem(kunci)||'null');
+        if (Array.isArray(isi))
+          localStorage.setItem(kunci, JSON.stringify(isi.filter(function(v){ return hapus.indexOf(kode(v)) < 0; })));
+      }catch(e){}
+    });
+    try{
+      var s = JSON.parse(localStorage.getItem('gonce_sync_state_v1')||'null');
+      if (s && Array.isArray(s.vouchers)) {
+        s.vouchers = s.vouchers.filter(function(v){ return hapus.indexOf(kode(v)) < 0; });
+        localStorage.setItem('gonce_sync_state_v1', JSON.stringify(s));
+      }
+    }catch(e){}
+    if (typeof renderPromos === 'function') renderPromos();
+  }
+  function cek(){
+    fetch(GAS+'?action=getState&t='+Date.now()).then(function(r){return r.text();})
+    .then(function(t){ var h=[]; kumpul(JSON.parse(t), h); bersihkan(h); }).catch(function(){});
+  }
+  cek(); window.addEventListener('load', cek); setInterval(cek, 20000);
+})();
+</script>
 </body>
 </html>
